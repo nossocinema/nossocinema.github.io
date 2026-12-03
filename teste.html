@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nosso Cinema - Teste</title>
+
+<style>
+body {
+  background: #120e12;
+  color: #e8d3b4;
+  font-family: Georgia, serif;
+  text-align: center;
+  padding: 30px 15px;
+}
+
+h1 {
+  letter-spacing: 5px;
+}
+
+p {
+  color: #b9a6a6;
+}
+
+input, button {
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 8px;
+  border: 1px solid #bca17a;
+  border-radius: 8px;
+  background: #211a20;
+  color: #e8d3b4;
+  font-size: 16px;
+}
+
+input {
+  width: 90%;
+  max-width: 600px;
+}
+
+iframe {
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 12px;
+  background: #000;
+  margin-top: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>NOSSO CINEMA</h1>
+
+<p><i>O mundo lá fora pode esperar.</i></p>
+
+<input id="link" placeholder="Cole o link do Google Drive">
+
+<button onclick="assistir()">Assistir</button>
+
+<p id="mensagem"></p>
+
+<iframe id="player" allow="autoplay; fullscreen" allowfullscreen hidden></iframe>
+
+<script>
+function assistir() {
+  const link = document.getElementById("link").value.trim();
+  const resultado = link.match(
+    /^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/
+  );
+
+  if (!resultado) {
+    document.getElementById("mensagem").textContent =
+      "Insira um link válido do Google Drive.";
+    return;
+  }
+
+  const player = document.getElementById("player");
+
+  player.src =
+    "https://drive.google.com/file/d/" +
+    resultado[1] + "/preview";
+
+  player.hidden = false;
+
+  document.getElementById("mensagem").textContent =
+    "Nossa sessão vai começar!";
+}
+</script>
+
+</body>
+</html>
