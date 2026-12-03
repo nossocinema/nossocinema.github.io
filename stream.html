@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nosso Cinema - Streaming</title>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+body {
+  background: #120e12;
+  color: #e8d3b4;
+  font-family: Georgia, serif;
+  text-align: center;
+  padding: 30px 15px;
+}
+h1 {
+  letter-spacing: 4px;
+}
+button, input {
+  background: #211a20;
+  color: #e8d3b4;
+  border: 1px solid #bca17a;
+  border-radius: 8px;
+  padding: 14px;
+  margin: 10px;
+  font-size: 16px;
+}
+input {
+  width: 85%;
+}
+#status {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+</style>
+</head>
+
+<body>
+
+<h1>NOSSO CINEMA</h1>
+<p><i>O mundo lá fora pode esperar.</i></p>
+
+<button onclick="conectar()">
+Conectar Google Drive
+</button>
+
+<input id="link" placeholder="Cole o link do filme">
+
+<button onclick="testar()">
+Testar streaming
+</button>
+
+<p id="status">Aguardando conexão...</p>
+
+<script>
+let token = null;
+
+function mensagem(texto) {
+  document.getElementById("status").textContent = texto;
+}
+
+function conectar() {
+  if (!window.google?.accounts?.oauth2) {
+    mensagem("Aguarde e tente novamente.");
+    return;
+  }
+
+  const cliente = google.accounts.oauth2.initTokenClient({
+    client_id: "153979216389-vlsjm5eev29kk8sq410qp4s76h8n9ss1.apps.googleusercontent.com",
+    scope: "https://www.googleapis.com/auth/drive.file",
+    callback: resposta => {
+      if (resposta.error) {
+        mensagem("Não foi possível conectar.");
+        return;
+      }
+      token = resposta.access_token;
+      mensagem("Google Drive conectado!");
+    }
+  });
+
+  cliente.requestAccessToken({prompt: "consent"});
+}
+
+async function testar() {
+  if (!token) {
+    mensagem("Conecte o Google Drive primeiro.");
+    return;
+  }
+
+  const link = document.getElementById("link").value;
+  const resultado = link.match(
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/
+  );
+
+  if (!resultado) {
+    mensagem("Link inválido.");
+    return;
+  }
+
+  mensagem("Solicitando uma pequena parte do filme...");
+
+  try {
+    const resposta = await fetch(
+      "https://www.googleapis.com/drive/v3/files/" +
+      resultado[1] + "?alt=media",
+      {
+        headers: {
+          Authorization: "Bearer " + token,
+          Range: "bytes=0-1048575"
+        }
+      }
+    );
+
+    if (resposta.status !== 206) {
+      if (resposta.body) {
+        await resposta.body.cancel();
+      }
+      mensagem("Resposta do Google: " + resposta.status +
+        "\nCarregamento parcial não confirmado.");
+      return;
+    }
+
+    const dados = await resposta.arrayBuffer();
+
+    mensagem(
+      "TESTE BEM-SUCEDIDO!\n\n" +
+      "Carregamento parcial confirmado.\n" +
+      "Dados recebidos: " + dados.byteLength + " bytes.\n" +
+      "Código HTTP: 206"
+    );
+
+  } catch (erro) {
+    mensagem("Erro no teste: " + erro.message);
+  }
+}
+</script>
+
+</body>
+</html>
