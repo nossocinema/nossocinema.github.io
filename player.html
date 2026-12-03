@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nosso Cinema — Player</title>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #141012;
+  color: #e5d2af;
+  font-family: Georgia, serif;
+  text-align: center;
+  margin: 0;
+  padding: 40px 18px;
+}
+
+h1 {
+  letter-spacing: 5px;
+  font-size: 32px;
+}
+
+.subtitulo {
+  font-style: italic;
+  color: #b6a1a1;
+  margin-bottom: 30px;
+}
+
+button, input {
+  background: #211a1e;
+  color: #e5d2af;
+  border: 1px solid #b69b76;
+  border-radius: 10px;
+  padding: 14px;
+  font-size: 16px;
+  margin: 8px 0;
+}
+
+input {
+  width: 100%;
+  max-width: 600px;
+}
+
+button {
+  cursor: pointer;
+}
+
+video {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: black;
+  border-radius: 12px;
+  margin: 25px auto;
+}
+
+#status {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<h1>NOSSO CINEMA</h1>
+<p class="subtitulo">O mundo lá fora pode esperar.</p>
+
+<button onclick="conectar()">
+  Conectar Google Drive
+</button>
+
+<br>
+
+<input id="link" placeholder="Cole o link do filme">
+
+<br>
+
+<button onclick="assistir()">
+  Assistir
+</button>
+
+<p id="status">Aguardando conexão...</p>
+
+<video id="filme" controls playsinline preload="metadata"></video>
+
+<script>
+let token = null;
+
+const status = document.getElementById("status");
+const video = document.getElementById("filme");
+
+function conectar() {
+  if (!window.google?.accounts?.oauth2) {
+    status.textContent = "Aguarde o Google carregar.";
+    return;
+  }
+
+  const cliente = google.accounts.oauth2.initTokenClient({
+    client_id: "153979216389-vlsjm5eev29kk8sq410qp4s76h8n9ss1.apps.googleusercontent.com",
+    scope: "https://www.googleapis.com/auth/drive.file",
+
+    callback: resposta => {
+      if (resposta.error) {
+        status.textContent = "Falha na autorização.";
+        return;
+      }
+
+      token = resposta.access_token;
+      status.textContent = "Google Drive conectado!";
+    }
+  });
+
+  cliente.requestAccessToken();
+}
+
+async function assistir() {
+  if (!token) {
+    status.textContent = "Conecte o Google Drive primeiro.";
+    return;
+  }
+
+  const link = document.getElementById("link").value.trim();
+  const id = link.match(/\/d\/([a-zA-Z0-9_-]+)/)?.[1];
+
+  if (!id) {
+    status.textContent = "Link inválido.";
+    return;
+  }
+
+  status.textContent = "Verificando o arquivo...";
+
+  try {
+    const url = "https://www.googleapis.com/drive/v3/files/" + id;
+
+    const resposta = await fetch(
+      url + "?fields=name,mimeType,size",
+      {
+        headers: {
+          Authorization: "Bearer " + token
+        }
+      }
+    );
+
+    if (!resposta.ok) {
+      throw new Error("Google retornou " + resposta.status);
+    }
+
+    const arquivo = await resposta.json();
+
+    if (!arquivo.mimeType.startsWith("video/")) {
+      throw new Error("O arquivo não é um vídeo.");
+    }
+
+    status.textContent = "Arquivo autorizado: " + arquivo.name;
+
+    // Teste experimental de reprodução direta.
+    video.src = url + "?alt=media&access_token=" +
+      encodeURIComponent(token);
+
+    video.load();
+
+  } catch (erro) {
+    status.textContent = erro.message;
+  }
+}
+
+video.addEventListener("loadedmetadata", () => {
+  status.textContent = "Vídeo carregado. Aperte play!";
+});
+
+video.addEventListener("playing", () => {
+  status.textContent = "Nossa sessão começou!";
+});
+
+video.addEventListener("waiting", () => {
+  status.textContent = "Carregando vídeo...";
+});
+
+video.addEventListener("error", () => {
+  status.textContent =
+    "A reprodução direta não funcionou. Código: " +
+    (video.error?.code || "desconhecido");
+});
+</script>
+
+</body>
+</html>
