@@ -1,8 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+
 <title>Nosso Cinema</title>
 
 <script src="https://accounts.google.com/gsi/client"></script>
@@ -47,6 +50,22 @@ button:disabled {
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
+
+#tituloFilme {
+  font-size: 19px;
+  font-weight: normal;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+
+#player {
+  display: none;
+  width: 100%;
+  max-width: 900px;
+  background: #000;
+  border-radius: 12px;
+  margin: 20px auto;
+}
 </style>
 </head>
 
@@ -64,11 +83,13 @@ Selecionar filme
 
 <p id="status">Preparando nosso cinema...</p>
 
-<video id="player"
+<h2 id="tituloFilme"></h2>
+
+<video
+  id="player"
   controls
   playsinline
-  preload="metadata"
-  style="display:none; width:100%; max-width:900px; background:#000; border-radius:12px;">
+  preload="metadata">
 </video>
 
 <script>
@@ -76,23 +97,33 @@ Selecionar filme
 const CLIENT_ID =
 "153979216389-vlsjm5eev29kk8sq410qp4s76h8n9ss1.apps.googleusercontent.com";
 
-const API_KEY = "AIzaSyBZlfufbrmAt1xTWvKCSr2LXs6SnIvHB0g";
+const API_KEY =
+"AIzaSyBZlfufbrmAt1xTWvKCSr2LXs6SnIvHB0g";
 
 const APP_ID = "153979216389";
+
+const SERVIDOR =
+"https://nosso-cinema-stream.devilisaed0.workers.dev";
 
 let token = null;
 let cliente;
 
 const status = document.getElementById("status");
+const player = document.getElementById("player");
+const titulo = document.getElementById("tituloFilme");
+const botao = document.getElementById("selecionar");
 
 gapi.load("picker", {
   callback: function() {
 
     cliente = google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
-      scope: "https://www.googleapis.com/auth/drive.file",
+
+      scope:
+        "https://www.googleapis.com/auth/drive.file",
 
       callback: function(resposta) {
+
         if (resposta.error) {
           status.textContent = resposta.error;
           return;
@@ -103,12 +134,15 @@ gapi.load("picker", {
       },
 
       error_callback: function() {
-        status.textContent = "Conexão cancelada ou indisponível.";
+        status.textContent =
+          "Conexão cancelada ou indisponível.";
       }
     });
 
-    document.getElementById("selecionar").disabled = false;
-    status.textContent = "Escolha o filme da nossa sessão.";
+    botao.disabled = false;
+
+    status.textContent =
+      "Escolha o filme da nossa sessão.";
   }
 });
 
@@ -144,7 +178,8 @@ function abrirPicker() {
 async function arquivoSelecionado(data) {
 
   if (data.action === google.picker.Action.CANCEL) {
-    status.textContent = "Nenhum filme selecionado.";
+    status.textContent =
+      "Nenhum filme selecionado.";
     return;
   }
 
@@ -154,7 +189,17 @@ async function arquivoSelecionado(data) {
 
   const arquivo = data.docs[0];
 
-  status.textContent = "Verificando autorização...";
+  botao.disabled = true;
+
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  player.style.display = "none";
+
+  titulo.textContent = "";
+
+  status.textContent =
+    "Verificando autorização...";
 
   try {
 
@@ -170,94 +215,156 @@ async function arquivoSelecionado(data) {
     );
 
     if (!resposta.ok) {
-      status.textContent = "Google retornou: " + resposta.status;
+      status.textContent =
+        "Google retornou: HTTP " + resposta.status;
       return;
     }
 
     const info = await resposta.json();
 
-    status.textContent =
-      "ARQUIVO AUTORIZADO COM SUCESSO! — " +
-      info.name + " | Formato: " + info.mimeType;
-    
-if (Number(info.size) > 20 * 1024 * 1024) {
-
-  status.textContent = "Testando streaming pelo servidor...";
-
-  const teste = await fetch(
-    "https://nosso-cinema-stream.devilisaed0.workers.dev/stream?id=" +
-    encodeURIComponent(arquivo.id),
-    {
-      headers: {
-        Authorization: "Bearer " + token,
-        Range: "bytes=0-1048575"
-      }
+    if (!info.mimeType.startsWith("video/")) {
+      status.textContent =
+        "O arquivo selecionado não é um vídeo.";
+      return;
     }
-  );
-
-  if (teste.status !== 206) {
-    if (teste.body) await teste.body.cancel();
 
     status.textContent =
-      "Erro no streaming: HTTP " + teste.status;
+      "Preparando nossa sessão de cinema...";
+
+    const respostaSessao = await fetch(
+      SERVIDOR + "/criar-sessao",
+      {
+        method: "POST",
+
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          id: arquivo.id
+        })
+      }
+    );
+
+    if (!respostaSessao.ok) {
+
+      const mensagem = await respostaSessao.text();
+
+      status.textContent =
+        "Erro na sessão: HTTP " +
+        respostaSessao.status +
+        " — " + mensagem;
+
+      return;
+    }
+
+    const sessao = await respostaSessao.json();
+
+    const endereco = new URL(sessao.url);
+
+    if (
+      endereco.origin !== SERVIDOR ||
+      !endereco.pathname.startsWith("/video/")
+    ) {
+      status.textContent =
+        "Endereço de reprodução inválido.";
+      return;
+    }
+
+    status.textContent =
+      "Conectando o player ao servidor...";
+
+    titulo.textContent = info.name;
+
+    player.src = endereco.href;
+
+    player.style.display = "block";
+
+    player.load();
+
+  } catch (erro) {
+
+    status.textContent =
+      "Erro ao preparar o filme: " + erro.message;
+
+  } finally {
+
+    botao.disabled = false;
+
+  }
+}
+
+player.addEventListener("loadedmetadata", function() {
+
+  status.textContent =
+    "Tudo pronto. Nosso filme pode começar.";
+
+});
+
+player.addEventListener("canplay", function() {
+
+  if (player.paused) {
+    status.textContent =
+      "Filme disponível. Toque no play.";
+  }
+
+});
+
+player.addEventListener("playing", function() {
+
+  status.textContent =
+    "O mundo lá fora pode esperar. ♡";
+
+});
+
+player.addEventListener("waiting", function() {
+
+  if (player.getAttribute("src")) {
+    status.textContent =
+      "Carregando o próximo trecho...";
+  }
+
+});
+
+player.addEventListener("pause", function() {
+
+  if (player.getAttribute("src") && !player.ended) {
+    status.textContent =
+      "Nossa sessão está pausada.";
+  }
+
+});
+
+player.addEventListener("ended", function() {
+
+  status.textContent =
+    "Mais uma memória para guardar. ♡";
+
+});
+
+player.addEventListener("error", function() {
+
+  if (!player.getAttribute("src") || !player.error) {
     return;
   }
 
-  const dadosParciais = await teste.arrayBuffer();
+  const codigo = player.error.code;
+
+  const mensagens = {
+    1: "Reprodução interrompida.",
+    2: "Falha na conexão com o servidor.",
+    3: "Não foi possível decodificar o vídeo.",
+    4: "Formato incompatível ou sessão indisponível."
+  };
 
   status.textContent =
-    "STREAMING CONFIRMADO! HTTP 206 — " +
-    dadosParciais.byteLength + " bytes recebidos.";
+    "Erro de reprodução " + codigo + ": " +
+    (mensagens[codigo] || "Erro desconhecido.");
 
-  return;
-}
-
-
-status.textContent = "Carregando vídeo...";
-
-const videoResposta = await fetch(
-  "https://www.googleapis.com/drive/v3/files/" +
-  encodeURIComponent(arquivo.id) +
-  "?alt=media",
-  {
-    headers: {
-      Authorization: "Bearer " + token
-    }
-  }
-);
-
-if (!videoResposta.ok) {
-  status.textContent =
-    "Erro ao carregar: " + videoResposta.status;
-  return;
-}
-
-const dados = await videoResposta.blob();
-
-const player = document.getElementById("player");
-
-if (player.src.startsWith("blob:")) {
-  URL.revokeObjectURL(player.src);
-}
-
-player.onerror = function() {
-  status.textContent =
-    "Erro de reprodução: " + player.error.code;
-};
-
-player.src = URL.createObjectURL(
-  new Blob([dados], { type: info.mimeType })
-);
-
-player.style.display = "block";
-
-status.textContent = "Vídeo carregado! Toque no play.";
-
-  } catch (erro) {
-    status.textContent = "Erro: " + erro.message;
-  }
-}
+});
 
 </script>
+
 </body>
 </html>
