@@ -164,10 +164,36 @@ async function assistir() {
     status.textContent = "Arquivo autorizado: " + arquivo.name;
 
     // Teste experimental de reprodução direta.
-    video.src = url + "?alt=media&access_token=" +
-      encodeURIComponent(token);
+    
+status.textContent = "Testando servidor de streaming...";
 
-    video.load();
+const servidor =
+  "https://nosso-cinema-stream.devilisaed0.workers.dev";
+
+const teste = await fetch(
+  servidor + "/stream?id=" + encodeURIComponent(id),
+  {
+    headers: {
+      Authorization: "Bearer " + token,
+      Range: "bytes=0-1048575"
+    }
+  }
+);
+
+if (teste.status !== 206) {
+  throw new Error(
+    "Servidor retornou: " + teste.status
+  );
+}
+
+const dados = await teste.arrayBuffer();
+
+status.innerHTML =
+  "SERVIDOR FUNCIONANDO!<br><br>" +
+  "Carregamento parcial confirmado.<br>" +
+  "Dados recebidos: " + dados.byteLength + " bytes.<br>" +
+  "Código HTTP: " + teste.status;
+
 
   } catch (erro) {
     status.textContent = erro.message;
