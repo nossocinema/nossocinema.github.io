@@ -179,10 +179,39 @@ async function arquivoSelecionado(data) {
     status.textContent =
       "ARQUIVO AUTORIZADO COM SUCESSO! — " +
       info.name + " | Formato: " + info.mimeType;
-    if (Number(info.size) > 20 * 1024 * 1024) {
-  status.textContent = "Escolha um vídeo pequeno para este teste.";
+    
+if (Number(info.size) > 20 * 1024 * 1024) {
+
+  status.textContent = "Testando streaming pelo servidor...";
+
+  const teste = await fetch(
+    "https://nosso-cinema-stream.devilisaed0.workers.dev/stream?id=" +
+    encodeURIComponent(arquivo.id),
+    {
+      headers: {
+        Authorization: "Bearer " + token,
+        Range: "bytes=0-1048575"
+      }
+    }
+  );
+
+  if (teste.status !== 206) {
+    if (teste.body) await teste.body.cancel();
+
+    status.textContent =
+      "Erro no streaming: HTTP " + teste.status;
+    return;
+  }
+
+  const dadosParciais = await teste.arrayBuffer();
+
+  status.textContent =
+    "STREAMING CONFIRMADO! HTTP 206 — " +
+    dadosParciais.byteLength + " bytes recebidos.";
+
   return;
 }
+
 
 status.textContent = "Carregando vídeo...";
 
