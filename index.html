@@ -1,63 +1,50 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nosso Cinema</title>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="https://apis.google.com/js/api.js" async defer></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script src="https://apis.google.com/js/api.js"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
 body {
-  background: #120e12;
-  color: #e8d3b4;
+  background: #141011;
+  color: #e6d4b5;
   font-family: Georgia, serif;
   text-align: center;
-  margin: 0;
-  padding: 50px 20px;
+  padding: 80px 18px;
 }
 
 h1 {
-  letter-spacing: 5px;
   font-size: 32px;
+  letter-spacing: 5px;
 }
 
-p {
-  color: #b9a6a6;
+.subtitulo {
+  font-style: italic;
+  color: #bca9a9;
+  margin-bottom: 30px;
 }
 
 button {
-  background: transparent;
-  border: 1px solid #bca17a;
-  color: #e8d3b4;
-  padding: 14px 24px;
-  border-radius: 8px;
-  font-family: inherit;
+  background: #211b20;
+  color: #e6d4b5;
+  border: 1px solid #bca17c;
+  border-radius: 10px;
+  padding: 15px 20px;
   font-size: 16px;
-  cursor: pointer;
-  margin: 8px;
+  margin: 10px;
 }
 
 button:disabled {
   opacity: 0.5;
 }
 
-video {
-  width: 100%;
-  max-width: 900px;
-  background: #000;
-  border-radius: 12px;
-  margin-top: 20px;
-}
-
 #status {
-  font-size: 14px;
+  margin: 30px 0;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 </style>
@@ -67,93 +54,80 @@ video {
 
 <h1>NOSSO CINEMA</h1>
 
-<p><i>Nosso pequeno universo cinematográfico.</i></p>
+<p class="subtitulo">
+O mundo lá fora pode esperar.
+</p>
 
-<button onclick="conectarDrive()">
-  Conectar Google Drive
+<button id="selecionar" onclick="conectar()" disabled>
+Selecionar filme
 </button>
 
-<button id="selecionar" onclick="abrirPicker()" disabled>
-  Escolher filme ou série
-</button>
-
-<p id="status"></p>
-
-<h2 id="titulo"></h2>
-
-<video id="player" controls playsinline hidden></video>
+<p id="status">Preparando nosso cinema...</p>
 
 <script>
 
 const CLIENT_ID =
 "153979216389-vlsjm5eev29kk8sq410qp4s76h8n9ss1.apps.googleusercontent.com";
 
-const API_KEY = "AIzaSyD9iUuKN-gd6t-_3OjNkkTg0AFBB5BUzoM";
+const API_KEY = "AIzaSyBZlfufbrmAt1xTWvKCSr2LXs6SnIvHB0g";
 
 const APP_ID = "153979216389";
 
-let accessToken = null;
-let videoURL = null;
+let token = null;
+let cliente;
 
 const status = document.getElementById("status");
-const player = document.getElementById("player");
 
-function conectarDrive() {
+gapi.load("picker", {
+  callback: function() {
 
-  if (!window.google?.accounts?.oauth2 || !window.gapi) {
-    status.textContent = "Aguarde alguns segundos e tente novamente.";
-    return;
-  }
+    cliente = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: "https://www.googleapis.com/auth/drive.file",
 
-  const cliente = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID,
-    scope: "https://www.googleapis.com/auth/drive.file",
+      callback: function(resposta) {
+        if (resposta.error) {
+          status.textContent = resposta.error;
+          return;
+        }
 
-    callback: function(resposta) {
+        token = resposta.access_token;
+        abrirPicker();
+      },
 
-      if (resposta.error) {
-        status.textContent = "Não foi possível conectar.";
-        return;
+      error_callback: function() {
+        status.textContent = "Conexão cancelada ou indisponível.";
       }
+    });
 
-      accessToken = resposta.access_token;
+    document.getElementById("selecionar").disabled = false;
+    status.textContent = "Escolha o filme da nossa sessão.";
+  }
+});
 
-      gapi.load("picker", function() {
-        document.getElementById("selecionar").disabled = false;
-        status.textContent = "Google Drive conectado com sucesso!";
-      });
-    },
-
-    error_callback: function() {
-      status.textContent = "Autorização cancelada ou indisponível.";
-    }
-  });
-
+function conectar() {
   cliente.requestAccessToken({
-    prompt: "select_account"
+    prompt: token ? "" : "consent"
   });
 }
 
 function abrirPicker() {
 
-  if (!accessToken) {
-    status.textContent = "Conecte o Google Drive primeiro.";
-    return;
-  }
-
-  const view = new google.picker.DocsView();
+  const view = new google.picker.DocsView(
+    google.picker.ViewId.DOCS
+  );
 
   view.setMimeTypes(
-    "video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-msvideo"
+    "video/mp4,video/x-matroska,video/webm,video/quicktime,video/x-msvideo"
   );
 
   const picker = new google.picker.PickerBuilder()
     .addView(view)
-    .setOAuthToken(accessToken)
+    .setOAuthToken(token)
     .setDeveloperKey(API_KEY)
     .setAppId(APP_ID)
     .setOrigin(window.location.origin)
-    .setTitle("Escolha seu filme ou série")
+    .setLocale("pt-BR")
     .setCallback(arquivoSelecionado)
     .build();
 
@@ -162,86 +136,48 @@ function abrirPicker() {
 
 async function arquivoSelecionado(data) {
 
+  if (data.action === google.picker.Action.CANCEL) {
+    status.textContent = "Nenhum filme selecionado.";
+    return;
+  }
+
   if (data.action !== google.picker.Action.PICKED) {
     return;
   }
 
   const arquivo = data.docs[0];
 
-  document.getElementById("titulo").textContent = arquivo.name;
-
-  player.pause();
-  player.hidden = true;
-  player.removeAttribute("src");
-  player.load();
-
-  if (videoURL) {
-    URL.revokeObjectURL(videoURL);
-    videoURL = null;
-  }
-
-  status.textContent = "Verificando o vídeo...";
+  status.textContent = "Verificando autorização...";
 
   try {
 
-    const url =
-      "https://www.googleapis.com/drive/v3/files/" +
-      encodeURIComponent(arquivo.id);
-
-    const headers = {
-      Authorization: "Bearer " + accessToken
-    };
-
-    const info = await fetch(
-      url + "?fields=size,mimeType",
-      { headers }
-    );
-
-    if (!info.ok) {
-      throw new Error("Não foi possível acessar o arquivo.");
-    }
-
-    const metadata = await info.json();
-
-    if (!metadata.size || Number(metadata.size) > 50 * 1024 * 1024) {
-      status.textContent =
-        "Arquivo selecionado! Para este primeiro teste, escolha um vídeo de até 50 MB.";
-      return;
-    }
-
-    status.textContent = "Carregando vídeo...";
-
     const resposta = await fetch(
-      url + "?alt=media",
-      { headers }
+      "https://www.googleapis.com/drive/v3/files/" +
+      encodeURIComponent(arquivo.id) +
+      "?fields=id,name,mimeType,size",
+      {
+        headers: {
+          Authorization: "Bearer " + token
+        }
+      }
     );
 
     if (!resposta.ok) {
-      throw new Error("Erro ao carregar o vídeo.");
+      status.textContent = "Google retornou: " + resposta.status;
+      return;
     }
 
-    const blob = await resposta.blob();
+    const info = await resposta.json();
 
-    videoURL = URL.createObjectURL(blob);
-    player.src = videoURL;
-    player.hidden = false;
-
-    status.textContent = "Vídeo carregado. Aperte play!";
+    status.textContent =
+      "ARQUIVO AUTORIZADO COM SUCESSO! — " +
+      info.name + " | Formato: " + info.mimeType;
 
   } catch (erro) {
-
-    status.textContent = erro.message;
-
+    status.textContent = "Erro: " + erro.message;
   }
 }
 
-player.addEventListener("error", function() {
-  status.textContent =
-    "O Safari não conseguiu reproduzir este formato. Tente um vídeo MP4.";
-});
-
 </script>
-
 </body>
 </html>
-
