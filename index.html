@@ -12,12 +12,17 @@
 <script src="https://apis.google.com/js/api.js"></script>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
   background: #141011;
   color: #e6d4b5;
   font-family: Georgia, serif;
   text-align: center;
-  padding: 80px 18px;
+  padding: 65px 18px;
+  margin: 0;
 }
 
 h1 {
@@ -39,10 +44,98 @@ button {
   padding: 15px 20px;
   font-size: 16px;
   margin: 10px;
+  cursor: pointer;
 }
 
 button:disabled {
   opacity: 0.5;
+}
+
+#entrada {
+  max-width: 380px;
+  margin: 35px auto;
+  padding: 25px;
+  background: #1c1619;
+  border: 1px solid #493a36;
+  border-radius: 18px;
+}
+
+.lua {
+  font-size: 38px;
+  margin-bottom: 15px;
+}
+
+#entrada h2 {
+  font-size: 22px;
+  font-weight: normal;
+}
+
+.frase {
+  color: #bca9a9;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+label {
+  display: block;
+  text-align: left;
+  margin: 20px 0 8px;
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  background: #141011;
+  color: #e6d4b5;
+  border: 1px solid #806c58;
+  border-radius: 9px;
+  padding: 14px;
+  font-size: 16px;
+}
+
+.senhaCampo {
+  position: relative;
+}
+
+.senhaCampo input {
+  padding-right: 75px;
+}
+
+#mostrarSenha {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  padding: 10px;
+  margin: 0;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+}
+
+#entrar {
+  width: 100%;
+  margin: 25px 0 5px;
+}
+
+#loginStatus {
+  font-size: 13px;
+  color: #d5b1ac;
+  line-height: 1.6;
+}
+
+#cinema {
+  display: none;
+}
+
+#boasVindas {
+  font-style: italic;
+  font-size: 20px;
+}
+
+#sair {
+  font-size: 12px;
+  padding: 8px 14px;
+  opacity: 0.8;
 }
 
 #status {
@@ -76,6 +169,13 @@ button:disabled {
   color: #bca9a9;
   margin-top: 15px;
 }
+
+.rodape {
+  margin-top: 30px;
+  color: #bca9a9;
+  font-size: 12px;
+  font-style: italic;
+}
 </style>
 </head>
 
@@ -86,6 +186,74 @@ button:disabled {
 <p class="subtitulo">
 O mundo lá fora pode esperar.
 </p>
+
+<section id="entrada">
+
+<div class="lua">☾</div>
+
+<h2>Bem-vindo ao nosso refúgio.</h2>
+
+<p class="frase">
+Alguns lugares existem apenas para duas pessoas.
+</p>
+
+<form id="formLogin">
+
+<label for="usuario">Usuário</label>
+
+<input
+  id="usuario"
+  type="text"
+  placeholder="Seu nome"
+  autocomplete="username"
+  autocapitalize="none"
+  maxlength="50"
+  required>
+
+<label for="senha">Senha</label>
+
+<div class="senhaCampo">
+
+<input
+  id="senha"
+  type="password"
+  placeholder="Sua senha"
+  autocomplete="current-password"
+  maxlength="1024"
+  required>
+
+<button
+  id="mostrarSenha"
+  type="button"
+  onclick="alternarSenha()">
+Mostrar
+</button>
+
+</div>
+
+<button id="entrar" type="submit">
+Entrar no nosso cinema ♡
+</button>
+
+<p id="loginStatus" role="status"></p>
+
+</form>
+
+<p class="rodape">
+Longe do mundo. Perto um do outro.
+</p>
+
+</section>
+
+<section id="cinema">
+
+<p id="boasVindas"></p>
+
+<button id="sair" onclick="sairCinema()">
+Sair da conta
+</button>
+
+<br>
 
 <button id="selecionar" onclick="conectar()" disabled>
 Selecionar filme
@@ -108,6 +276,12 @@ Reconectar sessão
 
 <p id="sessaoStatus"></p>
 
+<p class="rodape">
+Ícaro &amp; Draven — nosso pequeno universo. ♡
+</p>
+
+</section>
+
 <script>
 
 const CLIENT_ID =
@@ -120,6 +294,12 @@ const APP_ID = "153979216389";
 
 const SERVIDOR =
 "https://nosso-cinema-stream.devilisaed0.workers.dev";
+
+let acesso = null;
+let nomeUsuario = null;
+let geracao = 0;
+let googlePronto = false;
+let entrando = false;
 
 let token = null;
 let tokenExpira = 0;
@@ -134,6 +314,12 @@ let renovando = false;
 let posicaoSalva = 0;
 let estavaTocando = false;
 
+const entrada = document.getElementById("entrada");
+const cinema = document.getElementById("cinema");
+const loginStatus = document.getElementById("loginStatus");
+const botaoEntrar = document.getElementById("entrar");
+const campoSenha = document.getElementById("senha");
+
 const status = document.getElementById("status");
 const player = document.getElementById("player");
 const titulo = document.getElementById("tituloFilme");
@@ -141,67 +327,317 @@ const botao = document.getElementById("selecionar");
 const botaoReconectar = document.getElementById("reconectar");
 const sessaoStatus = document.getElementById("sessaoStatus");
 
-gapi.load("picker", {
-  callback: function() {
+function alternarSenha() {
 
-    cliente = google.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID,
-      scope: "https://www.googleapis.com/auth/drive.file",
+  const mostrar = campoSenha.type === "password";
 
-      callback: async function(resposta) {
+  campoSenha.type = mostrar ? "text" : "password";
 
-        if (resposta.error) {
-          status.textContent =
-            "Autorização indisponível.";
+  document.getElementById("mostrarSenha").textContent =
+    mostrar ? "Ocultar" : "Mostrar";
+}
 
-          if (finalidade === "renovar") {
-            botaoReconectar.style.display = "inline-block";
-          }
+function abrirCinema(dados) {
 
-          botaoReconectar.disabled = false;
-          return;
+  acesso = dados.acesso;
+  nomeUsuario = dados.nome;
+
+  entrada.style.display = "none";
+  cinema.style.display = "block";
+
+  document.getElementById("boasVindas").textContent =
+    "Bem-vindo, " + nomeUsuario + ". ♡";
+
+  botao.disabled = !googlePronto;
+
+  status.textContent = googlePronto
+    ? "Escolha o filme da nossa sessão."
+    : "Preparando nosso cinema...";
+}
+
+document.getElementById("formLogin")
+  .addEventListener("submit", async function(evento) {
+
+    evento.preventDefault();
+
+    if (entrando) return;
+
+    entrando = true;
+    botaoEntrar.disabled = true;
+
+    loginStatus.textContent =
+      "Abrindo as portas do nosso cinema...";
+
+    try {
+
+      const resposta = await fetch(
+        SERVIDOR + "/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            usuario: document.getElementById("usuario").value,
+            senha: campoSenha.value
+          })
         }
+      );
 
-        token = resposta.access_token;
-
-        tokenExpira =
-          Date.now() +
-          Number(resposta.expires_in || 3600) * 1000;
-
-        if (finalidade === "renovar") {
-
-          try {
-            await renovarSessao(true);
-          } finally {
-            botaoReconectar.disabled = false;
-          }
-
-        } else {
-          abrirPicker();
-        }
-      },
-
-      error_callback: function() {
-        status.textContent =
-          "Conexão cancelada ou indisponível.";
-
-        botaoReconectar.disabled = false;
+      if (resposta.status === 401) {
+        throw new Error("Usuário ou senha incorretos.");
       }
-    });
 
-    botao.disabled = false;
+      if (resposta.status === 429) {
+        throw new Error(
+          "Muitas tentativas. Aguarde um minuto."
+        );
+      }
+
+      if (!resposta.ok) {
+        throw new Error(
+          "Não foi possível entrar. HTTP " +
+          resposta.status
+        );
+      }
+
+      const dados = await resposta.json();
+
+      if (!dados.acesso || !dados.nome) {
+        throw new Error("Resposta de login inválida.");
+      }
+
+      campoSenha.value = "";
+      campoSenha.type = "password";
+
+      document.getElementById("mostrarSenha")
+        .textContent = "Mostrar";
+
+      loginStatus.textContent = "";
+
+      abrirCinema(dados);
+
+    } catch (erro) {
+
+      loginStatus.textContent = erro.message;
+
+    } finally {
+
+      entrando = false;
+      botaoEntrar.disabled = false;
+
+    }
+  });
+
+function limparCinema(mensagem) {
+
+  geracao++;
+
+  acesso = null;
+  nomeUsuario = null;
+
+  clearTimeout(temporizador);
+
+  token = null;
+  tokenExpira = 0;
+
+  arquivoAtual = null;
+  sessaoAtual = null;
+  sessaoExpira = 0;
+
+  renovando = false;
+  posicaoSalva = 0;
+  estavaTocando = false;
+
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  player.style.display = "none";
+
+  titulo.textContent = "";
+  sessaoStatus.textContent = "";
+
+  botaoReconectar.style.display = "none";
+  botaoReconectar.disabled = false;
+
+  cinema.style.display = "none";
+  entrada.style.display = "block";
+
+  campoSenha.value = "";
+  loginStatus.textContent = mensagem || "";
+}
+
+async function sairCinema() {
+
+  const acessoAnterior = acesso;
+
+  limparCinema("Até a nossa próxima sessão. ♡");
+
+  if (!acessoAnterior) return;
+
+  try {
+
+    const resposta = await fetch(
+      SERVIDOR + "/logout",
+      {
+        method: "POST",
+        headers: {
+          "X-Cinema-Session": acessoAnterior
+        }
+      }
+    );
+
+    if (!resposta.ok && resposta.status !== 401) {
+      throw new Error("Logout indisponível");
+    }
+
+  } catch (erro) {
+
+    if (!acesso) {
+      loginStatus.textContent =
+        "Você saiu deste dispositivo, mas o servidor não confirmou o encerramento da sessão.";
+    }
+
+  }
+}
+
+async function verificarLogin() {
+
+  if (!acesso) return false;
+
+  const atual = geracao;
+
+  const resposta = await fetch(
+    SERVIDOR + "/verificar-login",
+    {
+      headers: {
+        "X-Cinema-Session": acesso
+      }
+    }
+  );
+
+  if (atual !== geracao) return false;
+
+  if (resposta.status === 401) {
+
+    limparCinema(
+      "Seu acesso expirou. Entre novamente."
+    );
+
+    return false;
+  }
+
+  if (!resposta.ok) {
+    throw new Error(
+      "Não foi possível verificar seu acesso."
+    );
+  }
+
+  return true;
+}
+
+function headersCinema() {
+
+  return {
+    Authorization: "Bearer " + token,
+    "Content-Type": "application/json",
+    "X-Cinema-Session": acesso
+  };
+}
+
+function prepararGoogle() {
+
+  if (!window.gapi || !window.google?.accounts) {
 
     status.textContent =
-      "Escolha o filme da nossa sessão.";
+      "Não foi possível carregar o Google Drive. Atualize a página.";
+
+    return;
   }
-});
+
+  gapi.load("picker", {
+
+    callback: function() {
+
+      cliente = google.accounts.oauth2.initTokenClient({
+
+        client_id: CLIENT_ID,
+
+        scope: "https://www.googleapis.com/auth/drive.file",
+
+        callback: async function(resposta) {
+
+          if (!acesso) return;
+
+          if (resposta.error) {
+
+            status.textContent =
+              "Autorização indisponível.";
+
+            if (finalidade === "renovar") {
+              botaoReconectar.style.display = "inline-block";
+            }
+
+            botaoReconectar.disabled = false;
+
+            return;
+          }
+
+          token = resposta.access_token;
+
+          tokenExpira =
+            Date.now() +
+            Number(resposta.expires_in || 3600) * 1000;
+
+          if (finalidade === "renovar") {
+
+            try {
+              await renovarSessao(true);
+            } finally {
+              botaoReconectar.disabled = false;
+            }
+
+          } else {
+
+            abrirPicker();
+
+          }
+        },
+
+        error_callback: function() {
+
+          status.textContent =
+            "Conexão cancelada ou indisponível.";
+
+          botaoReconectar.disabled = false;
+        }
+      });
+
+      googlePronto = true;
+
+      if (acesso) {
+
+        botao.disabled = false;
+
+        status.textContent =
+          "Escolha o filme da nossa sessão.";
+      }
+    }
+  });
+}
+
+window.addEventListener("load", prepararGoogle);
 
 function conectar() {
+
+  if (!acesso || !googlePronto) return;
 
   finalidade = "selecionar";
 
   if (token && Date.now() < tokenExpira - 60000) {
+
     abrirPicker();
+
     return;
   }
 
@@ -211,6 +647,10 @@ function conectar() {
 }
 
 function abrirPicker() {
+
+  if (!acesso || !token) return;
+
+  const atual = geracao;
 
   const view = new google.picker.DocsView(
     google.picker.ViewId.DOCS
@@ -227,7 +667,13 @@ function abrirPicker() {
     .setAppId(APP_ID)
     .setOrigin(window.location.origin)
     .setLocale("pt-BR")
-    .setCallback(arquivoSelecionado)
+    .setCallback(function(data) {
+
+      if (atual === geracao && acesso) {
+        arquivoSelecionado(data);
+      }
+
+    })
     .build();
 
   picker.setVisible(true);
@@ -235,8 +681,15 @@ function abrirPicker() {
 
 async function arquivoSelecionado(data) {
 
+  if (!acesso) return;
+
+  const atual = geracao;
+
   if (data.action === google.picker.Action.CANCEL) {
-    status.textContent = "Nenhum filme selecionado.";
+
+    status.textContent =
+      "Nenhum filme selecionado.";
+
     return;
   }
 
@@ -245,8 +698,10 @@ async function arquivoSelecionado(data) {
   }
 
   if (renovando) {
+
     status.textContent =
       "Aguarde a renovação da sessão.";
+
     return;
   }
 
@@ -273,6 +728,10 @@ async function arquivoSelecionado(data) {
 
   try {
 
+    if (!(await verificarLogin())) return;
+
+    if (atual !== geracao) return;
+
     const arquivo = data.docs[0];
 
     const resposta = await fetch(
@@ -287,6 +746,7 @@ async function arquivoSelecionado(data) {
     );
 
     if (!resposta.ok) {
+
       throw new Error(
         "Google retornou HTTP " + resposta.status
       );
@@ -294,7 +754,10 @@ async function arquivoSelecionado(data) {
 
     const info = await resposta.json();
 
+    if (atual !== geracao) return;
+
     if (!info.mimeType.startsWith("video/")) {
+
       throw new Error("O arquivo não é um vídeo.");
     }
 
@@ -307,19 +770,27 @@ async function arquivoSelecionado(data) {
 
   } catch (erro) {
 
-    status.textContent =
-      "Erro ao preparar o filme: " + erro.message;
+    if (atual === geracao) {
+
+      status.textContent =
+        "Erro ao preparar o filme: " + erro.message;
+
+    }
 
   } finally {
 
-    botao.disabled = false;
+    if (atual === geracao) {
+      botao.disabled = false;
+    }
 
   }
 }
 
 async function criarSessao(restaurar) {
 
-  if (!arquivoAtual) return;
+  if (!arquivoAtual || !acesso) return;
+
+  const atual = geracao;
 
   status.textContent =
     "Preparando nossa sessão de cinema...";
@@ -328,17 +799,22 @@ async function criarSessao(restaurar) {
     SERVIDOR + "/criar-sessao",
     {
       method: "POST",
-      headers: {
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/json"
-      },
+      headers: headersCinema(),
       body: JSON.stringify({
         id: arquivoAtual.id
       })
     }
   );
 
+  if (atual !== geracao) return;
+
+  if (resposta.status === 401) {
+
+    if (!(await verificarLogin())) return;
+  }
+
   if (!resposta.ok) {
+
     throw new Error(
       "HTTP " + resposta.status +
       " — " + await resposta.text()
@@ -346,6 +822,9 @@ async function criarSessao(restaurar) {
   }
 
   const dados = await resposta.json();
+
+  if (atual !== geracao) return;
+
   const endereco = new URL(dados.url);
 
   if (
@@ -353,6 +832,7 @@ async function criarSessao(restaurar) {
     !endereco.pathname.startsWith("/video/") ||
     !dados.renovacao
   ) {
+
     throw new Error("Sessão inválida.");
   }
 
@@ -372,17 +852,26 @@ async function criarSessao(restaurar) {
       "loadedmetadata",
       function() {
 
+        if (atual !== geracao) return;
+
         if (Number.isFinite(player.duration)) {
+
           player.currentTime =
             Math.min(minuto, player.duration);
+
         } else {
+
           player.currentTime = minuto;
+
         }
 
         if (continuar) {
+
           player.play().catch(function() {
+
             status.textContent =
               "Sessão restaurada. Toque no play.";
+
           });
         }
       },
@@ -406,6 +895,8 @@ function programarRenovacao() {
 
   clearTimeout(temporizador);
 
+  if (!acesso || !sessaoAtual) return;
+
   const intervalo = Math.max(
     1000,
     Math.min(
@@ -416,20 +907,26 @@ function programarRenovacao() {
   );
 
   temporizador = setTimeout(function() {
+
     renovarSessao(false);
+
   }, intervalo);
 }
 
 function salvarPosicao() {
 
   if (Number.isFinite(player.currentTime)) {
+
     posicaoSalva = player.currentTime;
   }
 
-  estavaTocando = !player.paused && !player.ended;
+  estavaTocando =
+    !player.paused && !player.ended;
 }
 
 function pedirReconexao() {
+
+  if (!acesso) return;
 
   clearTimeout(temporizador);
 
@@ -441,7 +938,9 @@ function pedirReconexao() {
 
 function reconectar() {
 
-  if (!arquivoAtual || renovando) return;
+  if (!acesso || !arquivoAtual || renovando) {
+    return;
+  }
 
   finalidade = "renovar";
 
@@ -454,12 +953,18 @@ function reconectar() {
 
 async function renovarSessao(manual) {
 
-  if (!sessaoAtual || renovando) return;
+  if (!acesso || !sessaoAtual || renovando) {
+    return;
+  }
+
+  const atual = geracao;
 
   clearTimeout(temporizador);
 
   if (Date.now() >= tokenExpira - 120000) {
+
     pedirReconexao();
+
     return;
   }
 
@@ -468,14 +973,15 @@ async function renovarSessao(manual) {
 
   try {
 
+    if (!(await verificarLogin())) return;
+
+    if (atual !== geracao) return;
+
     const resposta = await fetch(
       SERVIDOR + "/renovar-sessao",
       {
         method: "POST",
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": "application/json"
-        },
+        headers: headersCinema(),
         body: JSON.stringify({
           sessao: sessaoAtual.sessao,
           renovacao: sessaoAtual.renovacao
@@ -483,20 +989,32 @@ async function renovarSessao(manual) {
       }
     );
 
-    if (resposta.status === 401 && manual) {
+    if (atual !== geracao) return;
 
-      salvarPosicao();
-      await criarSessao(true);
-      return;
+    if (resposta.status === 401) {
+
+      if (!(await verificarLogin())) return;
+
+      if (manual) {
+
+        salvarPosicao();
+
+        await criarSessao(true);
+
+        return;
+      }
     }
 
     if (!resposta.ok) {
+
       throw new Error(
         "HTTP " + resposta.status
       );
     }
 
     const dados = await resposta.json();
+
+    if (atual !== geracao) return;
 
     sessaoExpira =
       Date.now() + dados.expiraEm * 1000;
@@ -514,7 +1032,12 @@ async function renovarSessao(manual) {
       player.addEventListener(
         "loadedmetadata",
         function() {
-          player.currentTime = minuto;
+
+          if (atual === geracao) {
+
+            player.currentTime = minuto;
+
+          }
         },
         { once: true }
       );
@@ -526,33 +1049,53 @@ async function renovarSessao(manual) {
 
   } catch (erro) {
 
-    pedirReconexao();
+    if (atual === geracao && acesso) {
 
-    sessaoStatus.textContent =
-      "Renovação pendente. Toque em Reconectar sessão.";
+      pedirReconexao();
+
+      sessaoStatus.textContent =
+        "Renovação pendente. Toque em Reconectar sessão.";
+
+    }
 
   } finally {
 
-    renovando = false;
-    botao.disabled = false;
+    if (atual === geracao) {
 
+      renovando = false;
+      botao.disabled = false;
+
+    }
   }
 }
 
 document.addEventListener(
   "visibilitychange",
-  function() {
+  async function() {
 
-    if (
-      !document.hidden &&
-      sessaoAtual &&
-      !renovando &&
-      (
-        Date.now() >= sessaoExpira - 120000 ||
-        Date.now() >= tokenExpira - 120000
-      )
-    ) {
-      renovarSessao(false);
+    if (document.hidden || !acesso) return;
+
+    try {
+
+      if (!(await verificarLogin())) return;
+
+      if (
+        sessaoAtual &&
+        !renovando &&
+        (
+          Date.now() >= sessaoExpira - 120000 ||
+          Date.now() >= tokenExpira - 120000
+        )
+      ) {
+
+        renovarSessao(false);
+      }
+
+    } catch (erro) {
+
+      status.textContent =
+        "Não foi possível verificar sua conexão.";
+
     }
   }
 );
@@ -560,12 +1103,14 @@ document.addEventListener(
 player.addEventListener("timeupdate", function() {
 
   if (Number.isFinite(player.currentTime)) {
+
     posicaoSalva = player.currentTime;
   }
-
 });
 
 player.addEventListener("loadedmetadata", function() {
+
+  if (!acesso) return;
 
   status.textContent =
     "Tudo pronto. Nosso filme pode começar.";
@@ -574,14 +1119,16 @@ player.addEventListener("loadedmetadata", function() {
 
 player.addEventListener("canplay", function() {
 
-  if (player.paused) {
+  if (acesso && player.paused) {
+
     status.textContent =
       "Filme disponível. Toque no play.";
   }
-
 });
 
 player.addEventListener("playing", function() {
+
+  if (!acesso) return;
 
   estavaTocando = true;
 
@@ -592,21 +1139,24 @@ player.addEventListener("playing", function() {
 
 player.addEventListener("waiting", function() {
 
-  if (player.getAttribute("src")) {
+  if (acesso && player.getAttribute("src")) {
+
     status.textContent =
       "Carregando o próximo trecho...";
   }
-
 });
 
 player.addEventListener("pause", function() {
 
-  if (player.getAttribute("src") && !player.ended) {
+  if (
+    acesso &&
+    player.getAttribute("src") &&
+    !player.ended
+  ) {
 
     status.textContent =
       "Nossa sessão está pausada.";
   }
-
 });
 
 player.addEventListener("ended", function() {
@@ -615,14 +1165,21 @@ player.addEventListener("ended", function() {
 
   clearTimeout(temporizador);
 
-  status.textContent =
-    "Mais uma memória para guardar. ♡";
+  if (acesso) {
 
+    status.textContent =
+      "Mais uma memória para guardar. ♡";
+  }
 });
 
 player.addEventListener("error", function() {
 
-  if (!player.getAttribute("src") || !player.error) {
+  if (
+    !acesso ||
+    !player.getAttribute("src") ||
+    !player.error
+  ) {
+
     return;
   }
 
@@ -635,12 +1192,15 @@ player.addEventListener("error", function() {
 
   status.textContent =
     "Erro de reprodução: " +
-    (mensagens[player.error.code] || "Erro desconhecido.");
+    (
+      mensagens[player.error.code] ||
+      "Erro desconhecido."
+    );
 
   if (sessaoAtual) {
+
     pedirReconexao();
   }
-
 });
 
 </script>
