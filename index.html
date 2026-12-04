@@ -62,7 +62,12 @@ O mundo lá fora pode esperar.
 Selecionar filme
 </button>
 
-<p id="status">Preparando nosso cinema...</p>
+<video id="player"
+  controls
+  playsinline
+  preload="metadata"
+  style="display:none; width:100%; max-width:900px; background:#000; border-radius:12px;">
+</video>
 
 <script>
 
@@ -172,6 +177,50 @@ async function arquivoSelecionado(data) {
     status.textContent =
       "ARQUIVO AUTORIZADO COM SUCESSO! — " +
       info.name + " | Formato: " + info.mimeType;
+    if (Number(info.size) > 20 * 1024 * 1024) {
+  status.textContent = "Escolha um vídeo pequeno para este teste.";
+  return;
+}
+
+status.textContent = "Carregando vídeo...";
+
+const videoResposta = await fetch(
+  "https://www.googleapis.com/drive/v3/files/" +
+  encodeURIComponent(arquivo.id) +
+  "?alt=media",
+  {
+    headers: {
+      Authorization: "Bearer " + token
+    }
+  }
+);
+
+if (!videoResposta.ok) {
+  status.textContent =
+    "Erro ao carregar: " + videoResposta.status;
+  return;
+}
+
+const dados = await videoResposta.blob();
+
+const player = document.getElementById("player");
+
+if (player.src.startsWith("blob:")) {
+  URL.revokeObjectURL(player.src);
+}
+
+player.onerror = function() {
+  status.textContent =
+    "Erro de reprodução: " + player.error.code;
+};
+
+player.src = URL.createObjectURL(
+  new Blob([dados], { type: info.mimeType })
+);
+
+player.style.display = "block";
+
+status.textContent = "Vídeo carregado! Toque no play.";
 
   } catch (erro) {
     status.textContent = "Erro: " + erro.message;
