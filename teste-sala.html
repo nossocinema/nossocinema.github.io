@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nosso Cinema - Teste da Sala</title>
+<style>
+body {
+  background: #100d15;
+  color: #fff;
+  font-family: Arial, sans-serif;
+  padding: 24px;
+  max-width: 500px;
+  margin: auto;
+}
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  margin: 6px 0;
+  border-radius: 10px;
+  font-size: 16px;
+}
+input {
+  background: #211c29;
+  color: white;
+  border: 1px solid #51435e;
+}
+button {
+  background: #694779;
+  color: white;
+  border: none;
+}
+button:disabled {
+  opacity: 0.4;
+}
+pre {
+  background: #211c29;
+  padding: 15px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+<body>
+
+<h1>Nosso Cinema</h1>
+<p>Teste de conexão da sala privada</p>
+
+<input id="chave" type="password"
+placeholder="Chave secreta da sala"
+autocomplete="off">
+
+<button id="entrar">Entrar na sala</button>
+<button id="sair" disabled>Sair da sala</button>
+
+<p id="status">Desconectado</p>
+<p id="presenca">Participantes: —</p>
+
+<h2>Sincronização</h2>
+
+<button id="play" disabled>Reproduzir</button>
+<button id="pause" disabled>Pausar</button>
+<button id="avancar" disabled>Avançar para 60 segundos</button>
+
+<h2>Eventos do servidor</h2>
+<pre id="eventos"></pre>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let ws;
+let autorizado = false;
+let tempo = 0;
+let pausado = true;
+
+function registrar(texto) {
+  $("eventos").textContent += texto + "\n";
+}
+
+function controles(ativo) {
+  $("play").disabled = !ativo;
+  $("pause").disabled = !ativo;
+  $("avancar").disabled = !ativo;
+}
+
+$("entrar").onclick = () => {
+  if (ws && ws.readyState < 2) return;
+
+  let chave = $("chave").value;
+
+  if (!chave) {
+    alert("Digite a chave secreta.");
+    return;
+  }
+
+  $("chave").value = "";
+  $("entrar").disabled = true;
+  $("sair").disabled = false;
+  $("status").textContent = "Conectando...";
+
+  ws = new WebSocket(
+    "wss://nosso-cinema-sala.devilisaed0.workers.dev/sala"
+  );
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({
+      tipo: "entrar",
+      chave: chave
+    }));
+    chave = "";
+  };
+
+  ws.onmessage = evento => {
+    const dados = JSON.parse(evento.data);
+
+    registrar(JSON.stringify(dados));
+
+    if (dados.tipo === "autorizado") {
+      autorizado = true;
+      $("status").textContent = "Acesso autorizado!";
+      controles(true);
+    }
+
+    if (dados.tipo === "presenca") {
+      $("presenca").textContent =
+        "Participantes: " + dados.conectados + "/2";
+    }
+
+    if (dados.tipo === "sincronizar") {
+      tempo = dados.tempo;
+      pausado = dados.pausado;
+
+      $("status").textContent =
+        (pausado ? "Pausado" : "Reproduzindo") +
+        " — " + tempo + " segundos";
+    }
+  };
+
+  ws.onerror = () => {
+    registrar("Erro de conexão.");
+  };
+
+  ws.onclose = evento => {
+    chave = "";
+    autorizado = false;
+    controles(false);
+
+    $("entrar").disabled = false;
+    $("sair").disabled = true;
+    $("presenca").textContent = "Participantes: —";
+
+    $("status").textContent =
+      evento.reason || "Desconectado";
+
+    registrar("Conexão encerrada: " +
+      evento.code + " " + evento.reason);
+  };
+};
+
+$("sair").onclick = () => {
+  if (ws) ws.close(1000, "Saiu da sala");
+};
+
+function sincronizar(novoTempo, novaPausa) {
+  if (!autorizado ||
+      ws.readyState !== WebSocket.OPEN) return;
+
+  ws.send(JSON.stringify({
+    tipo: "sincronizar",
+    tempo: novoTempo,
+    pausado: novaPausa
+  }));
+}
+
+$("play").onclick = () => sincronizar(tempo, false);
+$("pause").onclick = () => sincronizar(tempo, true);
+$("avancar").onclick = () => sincronizar(60, pausado);
+</script>
+
+</body>
+</html>
