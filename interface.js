@@ -769,3 +769,380 @@
   }
 
 })();
+
+
+
+/* NOSSO CINEMA — AJUSTES DA INTERFACE VERTICAL */
+
+(function () {
+
+  "use strict";
+
+  function corrigirInterface() {
+
+    const cinema = document.getElementById("cinema");
+    const campo = document.getElementById("textoChatCinema");
+    const mensagens = document.getElementById("mensagensCinema");
+    const estado = document.getElementById("estadoSala");
+
+    if (!cinema || !campo || !mensagens || !estado) {
+      return;
+    }
+
+    if (document.getElementById("ajustesCinemaV2")) {
+      return;
+    }
+
+    const estilo = document.createElement("style");
+
+    estilo.id = "ajustesCinemaV2";
+
+    estilo.textContent = `
+
+      html:has(body.cinemaAberto) {
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+
+      body.cinemaAberto #cinema {
+        top: var(--tela-topo, 0px) !important;
+        height: var(--tela-altura, 100dvh) !important;
+        max-height: var(--tela-altura, 100dvh);
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+
+      #cabecalhoCinema {
+        padding: 4px 14px;
+        min-height: 40px;
+      }
+
+      .marcaCinema {
+        font-size: 12px;
+        letter-spacing: 2px;
+      }
+
+      #areaFilmeCinema {
+        height: min(56.25vw, 32vh, 360px);
+      }
+
+      #informacoesCinema {
+        padding: 4px 10px;
+      }
+
+      #tituloFilme {
+        font-size: 11px;
+        margin: 2px 0;
+      }
+
+      #status,
+      #sessaoStatus {
+        font-size: 10px;
+        margin: 2px 0;
+      }
+
+      #salaPrivada .presencaCinema {
+        margin: 6px 0 2px;
+        gap: 16px;
+      }
+
+      #estadoSala {
+        font-size: 11px;
+        margin: 2px 0 5px;
+      }
+
+      #avisoSync {
+        font-size: 10px;
+        margin: 2px 10px;
+      }
+
+      #chatCinema > h2 {
+        font-size: 12px;
+        margin: 7px 14px;
+      }
+
+      #cinema #mensagensCinema {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 10px 12px;
+      }
+
+      #mensagensCinema::before {
+        content: "";
+        flex: 1 0 0px;
+      }
+
+      #mensagensCinema .mensagemCinema {
+        flex-shrink: 0;
+        margin-bottom: 10px;
+      }
+
+      #mensagensCinema .mensagemCinema:last-child {
+        margin-bottom: 2px;
+      }
+
+      #cinema #formChatCinema {
+        flex-shrink: 0;
+        padding: 7px 10px;
+        padding-bottom: max(
+          7px,
+          env(safe-area-inset-bottom)
+        );
+      }
+
+      #formChatCinema #textoChatCinema {
+        font-size: 16px;
+        padding: 10px 13px;
+      }
+
+      #formChatCinema #enviarChatCinema {
+        width: 40px;
+        height: 40px;
+      }
+
+      /* MODO DE DIGITACAO */
+
+      body.digitandoCinema #cabecalhoCinema {
+        min-height: 32px;
+        padding: 0 12px;
+      }
+
+      body.digitandoCinema #areaFilmeCinema {
+        height: min(
+          42vw,
+          calc(var(--tela-altura) * 0.30),
+          150px
+        ) !important;
+      }
+
+      body.digitandoCinema #informacoesCinema,
+      body.digitandoCinema #avisoSync,
+      body.digitandoCinema #chatCinema > h2 {
+        display: none !important;
+      }
+
+      body.digitandoCinema #estadoSala {
+        font-size: 10px;
+        margin: 2px 0;
+      }
+
+      body.digitandoCinema #chatCinema {
+        margin-top: 3px;
+      }
+
+      body.digitandoCinema #formChatCinema {
+        padding: 5px 8px;
+      }
+
+      body.digitandoCinema #mensagensCinema {
+        padding: 6px 10px;
+      }
+
+      body.digitandoCinema #filmeVazioCinema span,
+      body.digitandoCinema #filmeVazioCinema p {
+        display: none;
+      }
+
+      body.digitandoCinema #reentrarSala,
+      body.digitandoCinema #acompanharFilme {
+        margin: 2px;
+        padding: 4px 8px;
+      }
+
+    `;
+
+    document.head.appendChild(estilo);
+
+    /* TEXTOS DE PRESENCA */
+
+    function atualizarPresencaTexto() {
+
+      const texto = estado.textContent.trim();
+
+      if (
+        texto.includes("Esperando pelo outro coração")
+      ) {
+
+        estado.textContent =
+          "Esperando pelo parceiro...";
+
+      } else if (
+        texto.includes("Estamos juntos")
+      ) {
+
+        estado.textContent =
+          "Conectados";
+
+      }
+    }
+
+    const observadorPresenca =
+      new MutationObserver(atualizarPresencaTexto);
+
+    observadorPresenca.observe(estado, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+
+    atualizarPresencaTexto();
+
+    /* AJUSTE DA TELA E DO TECLADO */
+
+    let alturaNormal = window.visualViewport
+      ? window.visualViewport.height
+      : window.innerHeight;
+
+    let quadro = null;
+
+    function rolarMensagens() {
+
+      mensagens.scrollTop =
+        mensagens.scrollHeight;
+    }
+
+    function ajustarViewport() {
+
+      const aberto =
+        document.body.classList.contains(
+          "cinemaAberto"
+        );
+
+      const viewport = window.visualViewport;
+
+      const altura = viewport
+        ? viewport.height
+        : window.innerHeight;
+
+      const topo = viewport
+        ? viewport.offsetTop
+        : 0;
+
+      const focado =
+        document.activeElement === campo;
+
+      if (!focado) {
+
+        alturaNormal = altura;
+
+      }
+
+      const digitando = aberto && (
+        focado ||
+        alturaNormal - altura > 120
+      );
+
+      document.documentElement.style.setProperty(
+        "--tela-altura",
+        Math.floor(altura) + "px"
+      );
+
+      document.documentElement.style.setProperty(
+        "--tela-topo",
+        Math.max(0, topo) + "px"
+      );
+
+      document.body.classList.toggle(
+        "digitandoCinema",
+        digitando
+      );
+
+      if (!aberto) return;
+
+      if (quadro !== null) {
+
+        cancelAnimationFrame(quadro);
+
+      }
+
+      quadro = requestAnimationFrame(function () {
+
+        rolarMensagens();
+
+        quadro = null;
+
+      });
+    }
+
+    function ajustarDuranteAnimacao() {
+
+      ajustarViewport();
+
+      [50, 150, 300, 500, 800].forEach(
+        function (tempo) {
+
+          setTimeout(ajustarViewport, tempo);
+
+        }
+      );
+    }
+
+    campo.addEventListener(
+      "focus",
+      ajustarDuranteAnimacao
+    );
+
+    campo.addEventListener(
+      "blur",
+      ajustarDuranteAnimacao
+    );
+
+    window.addEventListener(
+      "resize",
+      ajustarViewport
+    );
+
+    if (window.visualViewport) {
+
+      window.visualViewport.addEventListener(
+        "resize",
+        ajustarViewport
+      );
+
+      window.visualViewport.addEventListener(
+        "scroll",
+        ajustarViewport
+      );
+
+    }
+
+    const observadorCinema =
+      new MutationObserver(ajustarViewport);
+
+    observadorCinema.observe(cinema, {
+      attributes: true,
+      attributeFilter: ["style"]
+    });
+
+    const observadorMensagens =
+      new MutationObserver(function () {
+
+        requestAnimationFrame(rolarMensagens);
+
+      });
+
+    observadorMensagens.observe(mensagens, {
+      childList: true
+    });
+
+    ajustarViewport();
+
+  }
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      corrigirInterface,
+      { once: true }
+    );
+
+  } else {
+
+    corrigirInterface();
+
+  }
+
+})();
+
