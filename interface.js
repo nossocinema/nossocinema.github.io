@@ -1285,3 +1285,402 @@
 
 })();
 
+
+
+/* NOSSO CINEMA — INTERFACE MINIMALISTA */
+
+(function () {
+
+  "use strict";
+
+  function aplicarInterfaceMinimalista() {
+
+    const cinema = document.getElementById("cinema");
+    const cabecalho = document.getElementById("cabecalhoCinema");
+    const menu = document.getElementById("opcoesCinema");
+    const sala = document.getElementById("salaPrivada");
+    const estado = document.getElementById("estadoSala");
+    const mensagens = document.getElementById("mensagensCinema");
+    const informacoes = document.getElementById("informacoesCinema");
+
+    if (
+      !cinema || !cabecalho || !menu ||
+      !sala || !estado || !mensagens
+    ) {
+      return;
+    }
+
+    if (document.getElementById("interfaceMinimalistaCinema")) {
+      return;
+    }
+
+    const estilo = document.createElement("style");
+
+    estilo.id = "interfaceMinimalistaCinema";
+
+    estilo.textContent = `
+
+      /* CABECALHO */
+
+      #cabecalhoCinema {
+        padding: 9px 14px;
+        min-height: 44px;
+        background: #000000 !important;
+        border-bottom: 1px solid #202020;
+      }
+
+      #identidadeCinema {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      #identidadeCinema .marcaCinema {
+        font-size: 13px;
+        letter-spacing: 2px;
+        color: #eeeeee !important;
+      }
+
+      #conexaoCabecalhoCinema {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        color: #999999;
+      }
+
+      #indicadorCabecalhoCinema {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #666666;
+        flex-shrink: 0;
+      }
+
+      #indicadorCabecalhoCinema.online {
+        background: #43b581;
+      }
+
+      /* PRESENCA ORIGINAL */
+
+      #cinema #salaPrivada .presencaCinema {
+        display: none !important;
+      }
+
+      #salaPrivada #estadoSala {
+        display: none !important;
+      }
+
+      /* CHAT */
+
+      #cinema #chatCinema > h2 {
+        display: none !important;
+      }
+
+      #cinema #chatCinema {
+        flex: 1;
+        min-height: 0;
+        margin: 0 !important;
+        border-top: 1px solid #202020 !important;
+      }
+
+      #cinema #mensagensCinema {
+        padding: 12px 14px;
+        background: #000000 !important;
+      }
+
+      #mensagensCinema .mensagemCinema {
+        margin-bottom: 14px;
+      }
+
+      /* AVATARES */
+
+      #mensagensCinema .avatarCinema {
+        position: relative;
+        overflow: visible !important;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+      }
+
+      #mensagensCinema .avatarCinema::after {
+        content: "";
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        width: 9px;
+        height: 9px;
+        background: #666666;
+        border: 2px solid #000000;
+        border-radius: 50%;
+      }
+
+      #mensagensCinema .avatarCinema.presenteCinema::after {
+        background: #43b581;
+      }
+
+      /* MENU */
+
+      #opcoesCinema {
+        width: min(260px, 85vw);
+        max-height: 65vh;
+        overflow-y: auto;
+        background: #101010 !important;
+        border: 1px solid #292929 !important;
+        border-radius: 14px;
+        padding: 12px;
+      }
+
+      #opcoesCinema #informacoesCinema {
+        display: block !important;
+        border: none !important;
+        padding: 8px 4px;
+      }
+
+      #detalhesSessaoCinema {
+        margin: 8px 0;
+        border-top: 1px solid #292929;
+        border-bottom: 1px solid #292929;
+        padding: 12px 4px;
+        text-align: left;
+      }
+
+      #detalhesSessaoCinema summary {
+        color: #eeeeee;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      #detalhesSessaoCinema #status,
+      #detalhesSessaoCinema #sessaoStatus,
+      #detalhesSessaoCinema #tituloFilme {
+        color: #999999 !important;
+        font-size: 11px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        margin: 8px 0;
+      }
+
+      #avisoSync {
+        color: #999999 !important;
+        font-size: 10px;
+      }
+
+      /* CAMPO DE DIGITACAO */
+
+      #cinema #formChatCinema {
+        background: #080808 !important;
+        border-top: 1px solid #202020 !important;
+      }
+
+      #formChatCinema #enviarChatCinema {
+        background: #eeeeee !important;
+        color: #000000 !important;
+      }
+
+      /* TECLADO ABERTO */
+
+      body.digitandoCinema #cabecalhoCinema {
+        min-height: 32px;
+        padding: 4px 12px;
+      }
+
+      body.digitandoCinema #identidadeCinema {
+        gap: 2px;
+      }
+
+      body.digitandoCinema #identidadeCinema .marcaCinema {
+        font-size: 11px;
+      }
+
+      body.digitandoCinema #conexaoCabecalhoCinema {
+        font-size: 9px;
+      }
+
+    `;
+
+    document.head.appendChild(estilo);
+
+    /* ORGANIZAR CABECALHO */
+
+    const marca = cabecalho.querySelector(".marcaCinema");
+
+    const identidade = document.createElement("div");
+
+    identidade.id = "identidadeCinema";
+
+    if (marca) {
+      identidade.appendChild(marca);
+    } else {
+      identidade.textContent = "NOSSO CINEMA";
+    }
+
+    const conexao = document.createElement("div");
+
+    conexao.id = "conexaoCabecalhoCinema";
+
+    const indicador = document.createElement("span");
+
+    indicador.id = "indicadorCabecalhoCinema";
+
+    const textoConexao = document.createElement("span");
+
+    conexao.append(indicador, textoConexao);
+
+    identidade.appendChild(conexao);
+
+    cabecalho.prepend(identidade);
+
+    /* INFORMACOES DA SESSAO */
+
+    if (informacoes) {
+
+      const detalhes = document.createElement("details");
+
+      detalhes.id = "detalhesSessaoCinema";
+
+      const titulo = document.createElement("summary");
+
+      titulo.textContent = "Informações da sessão";
+
+      detalhes.appendChild(titulo);
+
+      detalhes.appendChild(informacoes);
+
+      const sair = document.getElementById("sair");
+
+      if (sair && sair.parentElement === menu) {
+
+        menu.insertBefore(detalhes, sair);
+
+      } else {
+
+        menu.appendChild(detalhes);
+
+      }
+
+    }
+
+    /* ATUALIZAR PRESENCA */
+
+    function atualizarPresencaMinimalista() {
+
+      const texto = estado.textContent.trim();
+
+      const normalizado = texto.toLowerCase();
+
+      const ambosConectados =
+        normalizado === "conectados" ||
+        normalizado === "ambos conectados." ||
+        normalizado.includes("estamos juntos");
+
+      const esperando =
+        normalizado.includes("esperando pelo");
+
+      const conectadoLocal =
+        ambosConectados || esperando;
+
+      if (ambosConectados) {
+
+        textoConexao.textContent = "Conectados";
+
+      } else if (esperando) {
+
+        textoConexao.textContent =
+          "Esperando pelo parceiro...";
+
+      } else {
+
+        textoConexao.textContent =
+          texto || "Conectando...";
+
+      }
+
+      indicador.classList.toggle(
+        "online",
+        ambosConectados
+      );
+
+      mensagens.querySelectorAll(
+        ".mensagemCinema"
+      ).forEach(function (mensagem) {
+
+        const avatar = mensagem.querySelector(
+          ".avatarCinema"
+        );
+
+        if (!avatar) return;
+
+        const propria = mensagem.classList.contains(
+          "propria"
+        );
+
+        const online = propria
+          ? conectadoLocal
+          : ambosConectados;
+
+        avatar.classList.toggle(
+          "presenteCinema",
+          online
+        );
+
+        avatar.title = online
+          ? "Online"
+          : "Offline";
+
+      });
+
+    }
+
+    const observadorEstado = new MutationObserver(
+      atualizarPresencaMinimalista
+    );
+
+    observadorEstado.observe(estado, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+
+    const observadorAvatares = new MutationObserver(
+      function () {
+
+        requestAnimationFrame(
+          atualizarPresencaMinimalista
+        );
+
+      }
+    );
+
+    observadorAvatares.observe(mensagens, {
+      childList: true,
+      subtree: true
+    });
+
+    atualizarPresencaMinimalista();
+
+    requestAnimationFrame(function () {
+
+      mensagens.scrollTop = mensagens.scrollHeight;
+
+    });
+
+  }
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      aplicarInterfaceMinimalista,
+      { once: true }
+    );
+
+  } else {
+
+    aplicarInterfaceMinimalista();
+
+  }
+
+})();
