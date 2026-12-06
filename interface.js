@@ -1684,3 +1684,74 @@
   }
 
 })();
+
+
+
+/* NOSSO CINEMA — LIMPEZA DOS AVISOS */
+
+(function () {
+
+  function limparAvisosCinema() {
+
+    const aviso = document.getElementById("avisoSync");
+
+    if (!aviso) return;
+
+    const estilo = document.createElement("style");
+
+    estilo.textContent = `
+      #avisoSync.avisoDiscretoCinema {
+        display: none !important;
+      }
+    `;
+
+    document.head.appendChild(estilo);
+
+    function atualizarAviso() {
+
+      const texto = aviso.textContent
+        .trim()
+        .toLowerCase();
+
+      const avisoNormal =
+        texto === "" ||
+        texto === "estado do filme compartilhado." ||
+        texto === "estado do filme compartilhado";
+
+      aviso.classList.toggle(
+        "avisoDiscretoCinema",
+        avisoNormal
+      );
+
+    }
+
+    const observador = new MutationObserver(
+      atualizarAviso
+    );
+
+    observador.observe(aviso, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+
+    atualizarAviso();
+
+  }
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      limparAvisosCinema,
+      { once: true }
+    );
+
+  } else {
+
+    limparAvisosCinema();
+
+  }
+
+})();
+
