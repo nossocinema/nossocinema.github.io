@@ -1205,6 +1205,908 @@ player.addEventListener("error", function() {
 
 </script>
 
+<style>
+#salaPrivada {
+  max-width: 900px;
+  margin: 25px auto;
+  padding: 20px;
+  background: #1c1619;
+  border: 1px solid #493a36;
+  border-radius: 15px;
+}
+
+#salaPrivada h2 {
+  font-size: 19px;
+  font-weight: normal;
+}
+
+.presencaCinema {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin: 20px 0;
+}
+
+.pessoaCinema {
+  font-size: 14px;
+}
+
+.luzPresenca {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #695d60;
+  margin-right: 5px;
+}
+
+.luzPresenca.online {
+  background: #8eaf91;
+  box-shadow: 0 0 8px #8eaf91;
+}
+
+#estadoSala, #avisoSync {
+  font-size: 13px;
+  color: #bca9a9;
+  line-height: 1.6;
+}
+
+#chatCinema {
+  margin-top: 25px;
+  border-top: 1px solid #493a36;
+  padding-top: 15px;
+}
+
+#mensagensCinema {
+  height: 180px;
+  overflow-y: auto;
+  text-align: left;
+  padding: 12px;
+  background: #141011;
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.mensagemCinema {
+  margin-bottom: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.autorCinema {
+  color: #bca17c;
+  font-weight: bold;
+}
+
+#formChatCinema {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#formChatCinema input {
+  min-width: 0;
+  flex: 1;
+}
+
+#formChatCinema button {
+  margin: 0;
+  padding: 12px;
+}
+
+#reentrarSala {
+  display: none;
+}
+
+#acompanharFilme {
+  display: none;
+}
+</style>
+
+<script>
+(function() {
+
+  const ENDERECO_SALA =
+    "wss://nosso-cinema-sala.devilisaed0.workers.dev/sala";
+
+  let socket = null;
+  let autorizado = false;
+  let usuarioSala = null;
+  let estadoRemoto = null;
+  let reconexao = null;
+  let tentativas = 0;
+  let relogio = 0;
+  let aplicando = false;
+  let operacao = 0;
+  let bloqueioAte = 0;
+  let envioPendente = null;
+  let ultimoEnvio = 0;
+  let pingEnviado = 0;
+  let encerrado = false;
+  let precisaToque = false;
+
+  const painel = document.createElement("section");
+
+  painel.id = "salaPrivada";
+
+  painel.innerHTML = `
+    <h2>☾ Nossa sala privada</h2>
+
+    <div class="presencaCinema">
+
+      <span class="pessoaCinema">
+        <span id="luzIcaro"
+          class="luzPresenca"></span>
+        Ícaro
+      </span>
+
+      <span class="pessoaCinema">
+        <span id="luzDraven"
+          class="luzPresenca"></span>
+        Draven
+      </span>
+
+    </div>
+
+    <p id="estadoSala">
+      Conectando nossa sala...
+    </p>
+
+    <p id="avisoSync"></p>
+
+    <button id="reentrarSala" type="button">
+      Reconectar sala
+    </button>
+
+    <button id="acompanharFilme" type="button">
+      Acompanhar filme ♡
+    </button>
+
+    <div id="chatCinema">
+
+      <h2>Entre nós ♡</h2>
+
+      <div id="mensagensCinema"
+        role="log"
+        aria-live="polite">
+      </div>
+
+      <form id="formChatCinema">
+
+        <input
+          id="textoChatCinema"
+          placeholder="Diga alguma coisa..."
+          maxlength="500"
+          autocomplete="off"
+          aria-label="Mensagem"
+          disabled>
+
+        <button id="enviarChatCinema"
+          type="submit" disabled>
+          Enviar
+        </button>
+
+      </form>
+
+    </div>
+  `;
+
+  document.getElementById("sessaoStatus")
+    .insertAdjacentElement("afterend", painel);
+
+  const estadoSala =
+    document.getElementById("estadoSala");
+
+  const avisoSync =
+    document.getElementById("avisoSync");
+
+  const mensagens =
+    document.getElementById("mensagensCinema");
+
+  const textoChat =
+    document.getElementById("textoChatCinema");
+
+  const enviarChat =
+    document.getElementById("enviarChatCinema");
+
+  const reentrar =
+    document.getElementById("reentrarSala");
+
+  const acompanhar =
+    document.getElementById("acompanharFilme");
+
+  function enviar(dados) {
+
+    if (
+      !autorizado ||
+      !socket ||
+      socket.readyState !== WebSocket.OPEN
+    ) {
+      return false;
+    }
+
+    socket.send(JSON.stringify(dados));
+
+    return true;
+  }
+
+  function atualizarPresenca(pessoas) {
+
+    document.getElementById("luzIcaro")
+      .classList.toggle(
+        "online",
+        pessoas.some(p => p.usuario === "icaro")
+      );
+
+    document.getElementById("luzDraven")
+      .classList.toggle(
+        "online",
+        pessoas.some(p => p.usuario === "draven")
+      );
+  }
+
+  function habilitarChat(valor) {
+
+    textoChat.disabled = !valor;
+    enviarChat.disabled = !valor;
+  }
+
+  function fecharSala() {
+
+    encerrado = true;
+
+    clearTimeout(reconexao);
+    clearTimeout(envioPendente);
+
+    reconexao = null;
+    envioPendente = null;
+
+    autorizado = false;
+    usuarioSala = null;
+    estadoRemoto = null;
+
+    operacao++;
+    aplicando = false;
+    bloqueioAte = 0;
+    ultimoEnvio = 0;
+    precisaToque = false;
+    tentativas = 0;
+    relogio = 0;
+
+    if (socket) {
+
+      const anterior = socket;
+      socket = null;
+
+      anterior.close();
+    }
+
+    atualizarPresenca([]);
+    habilitarChat(false);
+
+    mensagens.textContent = "";
+    textoChat.value = "";
+    avisoSync.textContent = "";
+
+    acompanhar.style.display = "none";
+    reentrar.style.display = "none";
+  }
+
+  function agendarReconexao() {
+
+    if (
+      !acesso ||
+      encerrado ||
+      reconexao
+    ) return;
+
+    const espera = Math.min(
+      30000,
+      1000 * Math.pow(
+        2,
+        Math.min(tentativas++, 5)
+      )
+    );
+
+    estadoSala.textContent =
+      "Reconectando nossa sala...";
+
+    reconexao = setTimeout(function() {
+
+      reconexao = null;
+
+      conectarSala();
+
+    }, espera);
+  }
+
+  function conectarSala() {
+
+    if (!acesso || encerrado) return;
+
+    if (
+      socket &&
+      (
+        socket.readyState === WebSocket.OPEN ||
+        socket.readyState === WebSocket.CONNECTING
+      )
+    ) return;
+
+    clearTimeout(reconexao);
+    reconexao = null;
+
+    const atual = geracao;
+    const ws = new WebSocket(ENDERECO_SALA);
+
+    socket = ws;
+    autorizado = false;
+
+    estadoSala.textContent =
+      "Conectando nossa sala...";
+
+    reentrar.style.display = "none";
+
+    ws.onopen = function() {
+
+      if (
+        socket !== ws ||
+        atual !== geracao ||
+        !acesso
+      ) {
+        ws.close();
+        return;
+      }
+
+      ws.send(JSON.stringify({
+        tipo: "entrar",
+        acesso: acesso
+      }));
+    };
+
+    ws.onmessage = function(evento) {
+
+      if (
+        socket !== ws ||
+        atual !== geracao ||
+        !acesso
+      ) return;
+
+      let dados;
+
+      try {
+        dados = JSON.parse(evento.data);
+      } catch {
+        return;
+      }
+
+      if (dados.tipo === "autorizado") {
+
+        autorizado = true;
+        usuarioSala = dados.usuario;
+        tentativas = 0;
+
+        relogio =
+          dados.servidor - Date.now();
+
+        habilitarChat(true);
+
+        estadoSala.textContent =
+          "Nossa sala está conectada. ♡";
+
+        pingEnviado = Date.now();
+
+        enviar({ tipo: "ping" });
+
+        return;
+      }
+
+      if (!autorizado) return;
+
+      if (dados.tipo === "pong") {
+
+        if (pingEnviado) {
+
+          const agora = Date.now();
+
+          relogio = dados.servidor -
+            (pingEnviado + agora) / 2;
+
+          pingEnviado = 0;
+        }
+
+        return;
+      }
+
+      if (dados.tipo === "presenca") {
+
+        atualizarPresenca(
+          dados.participantes || []
+        );
+
+        estadoSala.textContent =
+          dados.conectados === 2
+            ? "Estamos juntos. ♡"
+            : "Esperando pelo outro coração...";
+
+        return;
+      }
+
+      if (dados.tipo === "chat") {
+
+        adicionarMensagem(dados);
+
+        return;
+      }
+
+      if (dados.tipo === "sincronizar") {
+
+        estadoRemoto = dados;
+
+        if (dados.usuario === usuarioSala) {
+
+          avisoSync.textContent =
+            "Estado do filme compartilhado.";
+
+          return;
+        }
+
+        clearTimeout(envioPendente);
+        envioPendente = null;
+
+        aplicarEstado(dados, false);
+      }
+    };
+
+    ws.onclose = function(evento) {
+
+      if (
+        socket !== ws ||
+        atual !== geracao
+      ) return;
+
+      socket = null;
+      autorizado = false;
+
+      operacao++;
+      aplicando = false;
+
+      atualizarPresenca([]);
+      habilitarChat(false);
+
+      if (!acesso || encerrado) return;
+
+      if (
+        evento.reason === "Conexao substituida" ||
+        evento.reason === "Login expirado" ||
+        evento.reason === "Acesso negado"
+      ) {
+
+        encerrado = true;
+
+        estadoSala.textContent =
+          "Conexão encerrada: " + evento.reason;
+
+        reentrar.style.display = "inline-block";
+
+        return;
+      }
+
+      agendarReconexao();
+    };
+
+    ws.onerror = function() {
+
+      if (socket === ws) {
+
+        estadoSala.textContent =
+          "Conexão da sala instável.";
+
+      }
+    };
+  }
+
+  function adicionarMensagem(dados) {
+
+    const linha = document.createElement("div");
+
+    linha.className = "mensagemCinema";
+
+    const autor = document.createElement("span");
+
+    autor.className = "autorCinema";
+    autor.textContent = dados.nome + ": ";
+
+    const mensagem = document.createElement("span");
+
+    mensagem.textContent = dados.mensagem;
+
+    linha.append(autor, mensagem);
+
+    mensagens.appendChild(linha);
+
+    while (mensagens.children.length > 200) {
+      mensagens.firstElementChild.remove();
+    }
+
+    mensagens.scrollTop =
+      mensagens.scrollHeight;
+  }
+
+  document.getElementById("formChatCinema")
+    .addEventListener("submit", function(evento) {
+
+      evento.preventDefault();
+
+      const mensagem = textoChat.value.trim();
+
+      if (!mensagem || enviarChat.disabled) return;
+
+      if (enviar({
+        tipo: "chat",
+        mensagem
+      })) {
+
+        textoChat.value = "";
+        enviarChat.disabled = true;
+
+        setTimeout(function() {
+
+          enviarChat.disabled = !autorizado;
+
+        }, 850);
+      }
+    });
+
+  function filmeDisponivel() {
+
+    return Boolean(
+      acesso &&
+      arquivoAtual &&
+      sessaoAtual &&
+      player.getAttribute("src") &&
+      player.readyState >= 1 &&
+      !player.error
+    );
+  }
+
+  function tempoEsperado(dados) {
+
+    let tempo = dados.tempo;
+
+    if (!dados.pausado) {
+
+      tempo += Math.max(
+        0,
+        (
+          Date.now() +
+          relogio -
+          dados.atualizadoEm
+        ) / 1000
+      );
+    }
+
+    if (Number.isFinite(player.duration)) {
+
+      tempo = Math.min(
+        tempo,
+        player.duration
+      );
+    }
+
+    return Math.max(0, tempo);
+  }
+
+  async function aplicarEstado(dados, manual) {
+
+    if (!autorizado || !dados) return;
+
+    if (
+      !arquivoAtual ||
+      arquivoAtual.id !== dados.filme
+    ) {
+
+      avisoSync.textContent =
+        "Selecione o mesmo arquivo de vídeo " +
+        "que está sendo reproduzido pelo outro.";
+
+      acompanhar.style.display = "none";
+
+      return;
+    }
+
+    if (!filmeDisponivel()) return;
+
+    const atual = ++operacao;
+
+    aplicando = true;
+    bloqueioAte = Date.now() + 800;
+
+    try {
+
+      const tempo = tempoEsperado(dados);
+
+      if (dados.pausado) {
+
+        player.pause();
+
+        precisaToque = false;
+      }
+
+      if (
+        Math.abs(player.currentTime - tempo) >
+        (manual ? 0.2 : 1.2)
+      ) {
+
+        player.currentTime = tempo;
+      }
+
+      if (!dados.pausado && player.paused) {
+
+        if (precisaToque && !manual) return;
+
+        try {
+
+          await player.play();
+
+          if (atual !== operacao) return;
+
+          precisaToque = false;
+
+        } catch {
+
+          if (atual !== operacao) return;
+
+          precisaToque = true;
+
+          acompanhar.style.display =
+            "inline-block";
+
+          avisoSync.textContent =
+            "Toque em Acompanhar filme para " +
+            "iniciar a reprodução neste aparelho.";
+
+          return;
+        }
+      }
+
+      if (atual !== operacao) return;
+
+      acompanhar.style.display = "none";
+
+      avisoSync.textContent =
+        "Nossos filmes estão sincronizados. ♡";
+
+    } catch {
+
+      if (atual === operacao) {
+
+        acompanhar.style.display =
+          "inline-block";
+
+        avisoSync.textContent =
+          "Sincronização pendente.";
+      }
+
+    } finally {
+
+      if (atual === operacao) {
+
+        aplicando = false;
+        bloqueioAte = Date.now() + 800;
+      }
+    }
+  }
+
+  function compartilharEstado() {
+
+    if (
+      !autorizado ||
+      !filmeDisponivel() ||
+      aplicando ||
+      renovando ||
+      Date.now() < bloqueioAte
+    ) return;
+
+    clearTimeout(envioPendente);
+
+    const atual = geracao;
+    const filme = arquivoAtual.id;
+
+    envioPendente = setTimeout(function() {
+
+      envioPendente = null;
+
+      if (
+        atual !== geracao ||
+        !autorizado ||
+        !filmeDisponivel() ||
+        arquivoAtual.id !== filme ||
+        aplicando ||
+        renovando ||
+        Date.now() < bloqueioAte
+      ) return;
+
+      if (enviar({
+
+        tipo: "sincronizar",
+        filme: arquivoAtual.id,
+        pausado: player.paused || player.ended,
+        tempo: player.currentTime
+
+      })) {
+
+        ultimoEnvio = Date.now();
+
+        precisaToque = false;
+
+        acompanhar.style.display = "none";
+      }
+
+    }, Math.max(
+      300,
+      300 - (Date.now() - ultimoEnvio)
+    ));
+  }
+
+  player.addEventListener(
+    "play",
+    compartilharEstado
+  );
+
+  player.addEventListener(
+    "pause",
+    compartilharEstado
+  );
+
+  player.addEventListener(
+    "seeked",
+    compartilharEstado
+  );
+
+  player.addEventListener(
+    "ended",
+    compartilharEstado
+  );
+
+  player.addEventListener(
+    "loadedmetadata",
+    function() {
+
+      if (
+        autorizado &&
+        estadoRemoto &&
+        arquivoAtual?.id === estadoRemoto.filme
+      ) {
+
+        aplicarEstado(estadoRemoto, false);
+
+      } else if (autorizado) {
+
+        avisoSync.textContent =
+          "Filme selecionado. Toque no play " +
+          "para compartilhar a reprodução.";
+      }
+    }
+  );
+
+  acompanhar.addEventListener(
+    "click",
+    function() {
+
+      precisaToque = false;
+
+      aplicarEstado(estadoRemoto, true);
+    }
+  );
+
+  reentrar.addEventListener(
+    "click",
+    async function() {
+
+      try {
+
+        if (!(await verificarLogin())) return;
+
+        encerrado = false;
+        tentativas = 0;
+
+        conectarSala();
+
+      } catch {
+
+        estadoSala.textContent =
+          "Não foi possível verificar seu acesso.";
+      }
+    }
+  );
+
+  setInterval(function() {
+
+    if (!autorizado || document.hidden) return;
+
+    pingEnviado = Date.now();
+
+    enviar({ tipo: "ping" });
+
+  }, 20000);
+
+  setInterval(function() {
+
+    if (
+      !autorizado ||
+      !estadoRemoto ||
+      estadoRemoto.usuario === usuarioSala ||
+      !filmeDisponivel() ||
+      estadoRemoto.filme !== arquivoAtual.id ||
+      aplicando ||
+      renovando ||
+      precisaToque ||
+      player.seeking ||
+      player.readyState < 3 ||
+      document.hidden ||
+      envioPendente ||
+      Date.now() - ultimoEnvio < 5000 ||
+      Date.now() < bloqueioAte
+    ) return;
+
+    if (
+      player.paused !== estadoRemoto.pausado ||
+      Math.abs(
+        player.currentTime -
+        tempoEsperado(estadoRemoto)
+      ) > 2.5
+    ) {
+
+      aplicarEstado(estadoRemoto, false);
+    }
+
+  }, 5000);
+
+  const abrirCinemaOriginal = abrirCinema;
+
+  abrirCinema = function(dados) {
+
+    abrirCinemaOriginal(dados);
+
+    encerrado = false;
+
+    conectarSala();
+  };
+
+  const limparCinemaOriginal = limparCinema;
+
+  limparCinema = function(mensagem) {
+
+    fecharSala();
+
+    limparCinemaOriginal(mensagem);
+  };
+
+  document.addEventListener(
+    "visibilitychange",
+    function() {
+
+      if (
+        document.hidden ||
+        !acesso ||
+        encerrado
+      ) return;
+
+      if (!autorizado) {
+
+        conectarSala();
+
+      } else if (estadoRemoto) {
+
+        aplicarEstado(estadoRemoto, false);
+      }
+    }
+  );
+
+})();
+</script>
+
 </body>
 </html>
 
