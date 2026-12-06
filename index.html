@@ -1430,6 +1430,8 @@ player.addEventListener("error", function() {
     return true;
   }
 
+  function eventoChat(dados) { window.dispatchEvent(new CustomEvent("cinema:chat", {detail:dados})); }
+  window.CinemaChat = Object.freeze({usuario:()=>autorizado?usuarioSala:null, enviar});
   /* INTEGRACAO DOS PERFIS */
   function eventoPerfis(dados) {
     window.dispatchEvent(new CustomEvent("cinema:perfis", { detail: dados }));
@@ -1478,6 +1480,7 @@ player.addEventListener("error", function() {
     autorizado = false;
     usuarioSala = null;
     eventoPerfis({ tipo: "sair" });
+      eventoChat({tipo:"sair"});
     estadoRemoto = null;
 
     operacao++;
@@ -1599,6 +1602,7 @@ player.addEventListener("error", function() {
         autorizado = true;
         usuarioSala = dados.usuario;
         eventoPerfis({ tipo: "conectado", usuario: usuarioSala });
+        eventoChat({tipo:"conectado"});
         tentativas = 0;
 
         relogio =
@@ -1655,10 +1659,12 @@ player.addEventListener("error", function() {
       if (dados.tipo === "chat") {
 
         adicionarMensagem(dados);
+        eventoChat(dados);
 
         return;
       }
 
+      if (["chatEstado","chatExcluido","chatReacoes","digitando","erroChat"].includes(dados.tipo)) { eventoChat(dados); return; }
       if (dados.tipo === "sincronizar") {
 
         estadoRemoto = dados;
@@ -1688,6 +1694,7 @@ player.addEventListener("error", function() {
       socket = null;
       autorizado = false;
       eventoPerfis({ tipo: "desconectado" });
+      eventoChat({tipo:"desconectado"});
 
       operacao++;
       aplicando = false;
@@ -1768,10 +1775,11 @@ player.addEventListener("error", function() {
 
       if (enviar({
         tipo: "chat",
-        mensagem
+        mensagem, respostaA: window.CinemaChatUI?.resposta() || null
       })) {
 
         textoChat.value = "";
+        window.CinemaChatUI?.limpar();
         enviarChat.disabled = true;
 
         setTimeout(function() {
@@ -2132,7 +2140,8 @@ player.addEventListener("error", function() {
 </script>
 
 <script src="interface.js"></script>
-<script src="perfis.js?v=7"></script>
+<script src="perfis.js"></script>
+<script src="chat.js?v=1"></script>
 
 </body>
 </html>
