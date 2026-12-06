@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -184,14 +183,14 @@ input {
 <h1>NOSSO CINEMA</h1>
 
 <p class="subtitulo">
-O mundo lá fora pode esperar.
+O mundo lÃ¡ fora pode esperar.
 </p>
 
 <section id="entrada">
 
-<div class="lua">☾</div>
+<div class="lua">â¾</div>
 
-<h2>Bem-vindo ao nosso refúgio.</h2>
+<h2>Bem-vindo ao nosso refÃºgio.</h2>
 
 <p class="frase">
 Alguns lugares existem apenas para duas pessoas.
@@ -199,7 +198,7 @@ Alguns lugares existem apenas para duas pessoas.
 
 <form id="formLogin">
 
-<label for="usuario">Usuário</label>
+<label for="usuario">UsuÃ¡rio</label>
 
 <input
   id="usuario"
@@ -232,7 +231,7 @@ Mostrar
 </div>
 
 <button id="entrar" type="submit">
-Entrar no nosso cinema ♡
+Entrar no nosso cinema â¡
 </button>
 
 <p id="loginStatus" role="status"></p>
@@ -260,7 +259,7 @@ Selecionar filme
 </button>
 
 <button id="reconectar" onclick="reconectar()">
-Reconectar sessão
+Reconectar sessÃ£o
 </button>
 
 <p id="status">Preparando nosso cinema...</p>
@@ -277,7 +276,7 @@ Reconectar sessão
 <p id="sessaoStatus"></p>
 
 <p class="rodape">
-Ícaro &amp; Draven — nosso pequeno universo. ♡
+Ãcaro &amp; Draven â nosso pequeno universo. â¡
 </p>
 
 </section>
@@ -346,12 +345,12 @@ function abrirCinema(dados) {
   cinema.style.display = "block";
 
   document.getElementById("boasVindas").textContent =
-    "Bem-vindo, " + nomeUsuario + ". ♡";
+    "Bem-vindo, " + nomeUsuario + ". â¡";
 
   botao.disabled = !googlePronto;
 
   status.textContent = googlePronto
-    ? "Escolha o filme da nossa sessão."
+    ? "Escolha o filme da nossa sessÃ£o."
     : "Preparando nosso cinema...";
 }
 
@@ -385,7 +384,7 @@ document.getElementById("formLogin")
       );
 
       if (resposta.status === 401) {
-        throw new Error("Usuário ou senha incorretos.");
+        throw new Error("UsuÃ¡rio ou senha incorretos.");
       }
 
       if (resposta.status === 429) {
@@ -396,7 +395,7 @@ document.getElementById("formLogin")
 
       if (!resposta.ok) {
         throw new Error(
-          "Não foi possível entrar. HTTP " +
+          "NÃ£o foi possÃ­vel entrar. HTTP " +
           resposta.status
         );
       }
@@ -404,7 +403,7 @@ document.getElementById("formLogin")
       const dados = await resposta.json();
 
       if (!dados.acesso || !dados.nome) {
-        throw new Error("Resposta de login inválida.");
+        throw new Error("Resposta de login invÃ¡lida.");
       }
 
       campoSenha.value = "";
@@ -471,7 +470,7 @@ async function sairCinema() {
 
   const acessoAnterior = acesso;
 
-  limparCinema("Até a nossa próxima sessão. ♡");
+  limparCinema("AtÃ© a nossa prÃ³xima sessÃ£o. â¡");
 
   if (!acessoAnterior) return;
 
@@ -488,14 +487,14 @@ async function sairCinema() {
     );
 
     if (!resposta.ok && resposta.status !== 401) {
-      throw new Error("Logout indisponível");
+      throw new Error("Logout indisponÃ­vel");
     }
 
   } catch (erro) {
 
     if (!acesso) {
       loginStatus.textContent =
-        "Você saiu deste dispositivo, mas o servidor não confirmou o encerramento da sessão.";
+        "VocÃª saiu deste dispositivo, mas o servidor nÃ£o confirmou o encerramento da sessÃ£o.";
     }
 
   }
@@ -529,7 +528,7 @@ async function verificarLogin() {
 
   if (!resposta.ok) {
     throw new Error(
-      "Não foi possível verificar seu acesso."
+      "NÃ£o foi possÃ­vel verificar seu acesso."
     );
   }
 
@@ -550,7 +549,7 @@ function prepararGoogle() {
   if (!window.gapi || !window.google?.accounts) {
 
     status.textContent =
-      "Não foi possível carregar o Google Drive. Atualize a página.";
+      "NÃ£o foi possÃ­vel carregar o Google Drive. Atualize a pÃ¡gina.";
 
     return;
   }
@@ -572,7 +571,7 @@ function prepararGoogle() {
           if (resposta.error) {
 
             status.textContent =
-              "Autorização indisponível.";
+              "AutorizaÃ§Ã£o indisponÃ­vel.";
 
             if (finalidade === "renovar") {
               botaoReconectar.style.display = "inline-block";
@@ -607,7 +606,7 @@ function prepararGoogle() {
         error_callback: function() {
 
           status.textContent =
-            "Conexão cancelada ou indisponível.";
+            "ConexÃ£o cancelada ou indisponÃ­vel.";
 
           botaoReconectar.disabled = false;
         }
@@ -620,7 +619,7 @@ function prepararGoogle() {
         botao.disabled = false;
 
         status.textContent =
-          "Escolha o filme da nossa sessão.";
+          "Escolha o filme da nossa sessÃ£o.";
       }
     }
   });
@@ -700,7 +699,7 @@ async function arquivoSelecionado(data) {
   if (renovando) {
 
     status.textContent =
-      "Aguarde a renovação da sessão.";
+      "Aguarde a renovaÃ§Ã£o da sessÃ£o.";
 
     return;
   }
@@ -724,7 +723,7 @@ async function arquivoSelecionado(data) {
   sessaoStatus.textContent = "";
 
   status.textContent =
-    "Verificando autorização...";
+    "Verificando autorizaÃ§Ã£o...";
 
   try {
 
@@ -758,7 +757,7 @@ async function arquivoSelecionado(data) {
 
     if (!info.mimeType.startsWith("video/")) {
 
-      throw new Error("O arquivo não é um vídeo.");
+      throw new Error("O arquivo nÃ£o Ã© um vÃ­deo.");
     }
 
     arquivoAtual = {
@@ -793,7 +792,7 @@ async function criarSessao(restaurar) {
   const atual = geracao;
 
   status.textContent =
-    "Preparando nossa sessão de cinema...";
+    "Preparando nossa sessÃ£o de cinema...";
 
   const resposta = await fetch(
     SERVIDOR + "/criar-sessao",
@@ -817,7 +816,7 @@ async function criarSessao(restaurar) {
 
     throw new Error(
       "HTTP " + resposta.status +
-      " — " + await resposta.text()
+      " â " + await resposta.text()
     );
   }
 
@@ -833,7 +832,7 @@ async function criarSessao(restaurar) {
     !dados.renovacao
   ) {
 
-    throw new Error("Sessão inválida.");
+    throw new Error("SessÃ£o invÃ¡lida.");
   }
 
   sessaoAtual = dados;
@@ -870,7 +869,7 @@ async function criarSessao(restaurar) {
           player.play().catch(function() {
 
             status.textContent =
-              "Sessão restaurada. Toque no play.";
+              "SessÃ£o restaurada. Toque no play.";
 
           });
         }
@@ -886,7 +885,7 @@ async function criarSessao(restaurar) {
   botaoReconectar.style.display = "none";
 
   sessaoStatus.textContent =
-    "Sessão de reprodução ativa.";
+    "SessÃ£o de reproduÃ§Ã£o ativa.";
 
   programarRenovacao();
 }
@@ -933,7 +932,7 @@ function pedirReconexao() {
   botaoReconectar.style.display = "inline-block";
 
   sessaoStatus.textContent =
-    "Precisamos renovar sua autorização do Google.";
+    "Precisamos renovar sua autorizaÃ§Ã£o do Google.";
 }
 
 function reconectar() {
@@ -1020,7 +1019,7 @@ async function renovarSessao(manual) {
       Date.now() + dados.expiraEm * 1000;
 
     sessaoStatus.textContent =
-      "Sessão renovada às " +
+      "SessÃ£o renovada Ã s " +
       new Date().toLocaleTimeString("pt-BR");
 
     botaoReconectar.style.display = "none";
@@ -1054,7 +1053,7 @@ async function renovarSessao(manual) {
       pedirReconexao();
 
       sessaoStatus.textContent =
-        "Renovação pendente. Toque em Reconectar sessão.";
+        "RenovaÃ§Ã£o pendente. Toque em Reconectar sessÃ£o.";
 
     }
 
@@ -1094,7 +1093,7 @@ document.addEventListener(
     } catch (erro) {
 
       status.textContent =
-        "Não foi possível verificar sua conexão.";
+        "NÃ£o foi possÃ­vel verificar sua conexÃ£o.";
 
     }
   }
@@ -1113,7 +1112,7 @@ player.addEventListener("loadedmetadata", function() {
   if (!acesso) return;
 
   status.textContent =
-    "Tudo pronto. Nosso filme pode começar.";
+    "Tudo pronto. Nosso filme pode comeÃ§ar.";
 
 });
 
@@ -1122,7 +1121,7 @@ player.addEventListener("canplay", function() {
   if (acesso && player.paused) {
 
     status.textContent =
-      "Filme disponível. Toque no play.";
+      "Filme disponÃ­vel. Toque no play.";
   }
 });
 
@@ -1133,7 +1132,7 @@ player.addEventListener("playing", function() {
   estavaTocando = true;
 
   status.textContent =
-    "O mundo lá fora pode esperar. ♡";
+    "O mundo lÃ¡ fora pode esperar. â¡";
 
 });
 
@@ -1142,7 +1141,7 @@ player.addEventListener("waiting", function() {
   if (acesso && player.getAttribute("src")) {
 
     status.textContent =
-      "Carregando o próximo trecho...";
+      "Carregando o prÃ³ximo trecho...";
   }
 });
 
@@ -1155,7 +1154,7 @@ player.addEventListener("pause", function() {
   ) {
 
     status.textContent =
-      "Nossa sessão está pausada.";
+      "Nossa sessÃ£o estÃ¡ pausada.";
   }
 });
 
@@ -1168,7 +1167,7 @@ player.addEventListener("ended", function() {
   if (acesso) {
 
     status.textContent =
-      "Mais uma memória para guardar. ♡";
+      "Mais uma memÃ³ria para guardar. â¡";
   }
 });
 
@@ -1184,14 +1183,14 @@ player.addEventListener("error", function() {
   }
 
   const mensagens = {
-    1: "Reprodução interrompida.",
-    2: "Falha na conexão com o servidor.",
-    3: "Não foi possível decodificar o vídeo.",
-    4: "Formato incompatível ou sessão indisponível."
+    1: "ReproduÃ§Ã£o interrompida.",
+    2: "Falha na conexÃ£o com o servidor.",
+    3: "NÃ£o foi possÃ­vel decodificar o vÃ­deo.",
+    4: "Formato incompatÃ­vel ou sessÃ£o indisponÃ­vel."
   };
 
   status.textContent =
-    "Erro de reprodução: " +
+    "Erro de reproduÃ§Ã£o: " +
     (
       mensagens[player.error.code] ||
       "Erro desconhecido."
@@ -1331,14 +1330,14 @@ player.addEventListener("error", function() {
   painel.id = "salaPrivada";
 
   painel.innerHTML = `
-    <h2>☾ Nossa sala privada</h2>
+    <h2>â¾ Nossa sala privada</h2>
 
     <div class="presencaCinema">
 
       <span class="pessoaCinema">
         <span id="luzIcaro"
           class="luzPresenca"></span>
-        Ícaro
+        Ãcaro
       </span>
 
       <span class="pessoaCinema">
@@ -1360,12 +1359,12 @@ player.addEventListener("error", function() {
     </button>
 
     <button id="acompanharFilme" type="button">
-      Acompanhar filme ♡
+      Acompanhar filme â¡
     </button>
 
     <div id="chatCinema">
 
-      <h2>Entre nós ♡</h2>
+      <h2>Entre nÃ³s â¡</h2>
 
       <div id="mensagensCinema"
         role="log"
@@ -1431,6 +1430,20 @@ player.addEventListener("error", function() {
     return true;
   }
 
+  /* INTEGRACAO DOS PERFIS */
+  function eventoPerfis(dados) {
+    window.dispatchEvent(new CustomEvent("cinema:perfis", { detail: dados }));
+  }
+
+  window.CinemaPerfis = Object.freeze({
+    usuario: function() { return autorizado ? usuarioSala : null; },
+    consultar: function() { return enviar({ tipo: "obterPerfis" }); },
+    salvar: function(perfil) {
+      return enviar({ tipo: "salvarPerfil", nome: perfil.nome,
+        bio: perfil.bio, foto: perfil.foto });
+    }
+  });
+
   function atualizarPresenca(pessoas) {
 
     document.getElementById("luzIcaro")
@@ -1464,6 +1477,7 @@ player.addEventListener("error", function() {
 
     autorizado = false;
     usuarioSala = null;
+    eventoPerfis({ tipo: "sair" });
     estadoRemoto = null;
 
     operacao++;
@@ -1584,6 +1598,7 @@ player.addEventListener("error", function() {
 
         autorizado = true;
         usuarioSala = dados.usuario;
+        eventoPerfis({ tipo: "conectado", usuario: usuarioSala });
         tentativas = 0;
 
         relogio =
@@ -1592,7 +1607,7 @@ player.addEventListener("error", function() {
         habilitarChat(true);
 
         estadoSala.textContent =
-          "Nossa sala está conectada. ♡";
+          "Nossa sala estÃ¡ conectada. â¡";
 
         pingEnviado = Date.now();
 
@@ -1602,6 +1617,11 @@ player.addEventListener("error", function() {
       }
 
       if (!autorizado) return;
+
+      if (["perfis", "perfilAtualizado", "erroPerfil"].includes(dados.tipo)) {
+        eventoPerfis(dados);
+        return;
+      }
 
       if (dados.tipo === "pong") {
 
@@ -1626,8 +1646,8 @@ player.addEventListener("error", function() {
 
         estadoSala.textContent =
           dados.conectados === 2
-            ? "Estamos juntos. ♡"
-            : "Esperando pelo outro coração...";
+            ? "Estamos juntos. â¡"
+            : "Esperando pelo outro coraÃ§Ã£o...";
 
         return;
       }
@@ -1667,6 +1687,7 @@ player.addEventListener("error", function() {
 
       socket = null;
       autorizado = false;
+      eventoPerfis({ tipo: "desconectado" });
 
       operacao++;
       aplicando = false;
@@ -1685,7 +1706,7 @@ player.addEventListener("error", function() {
         encerrado = true;
 
         estadoSala.textContent =
-          "Conexão encerrada: " + evento.reason;
+          "ConexÃ£o encerrada: " + evento.reason;
 
         reentrar.style.display = "inline-block";
 
@@ -1700,7 +1721,7 @@ player.addEventListener("error", function() {
       if (socket === ws) {
 
         estadoSala.textContent =
-          "Conexão da sala instável.";
+          "ConexÃ£o da sala instÃ¡vel.";
 
       }
     };
@@ -1711,6 +1732,9 @@ player.addEventListener("error", function() {
     const linha = document.createElement("div");
 
     linha.className = "mensagemCinema";
+    linha.dataset.usuario = dados.usuario;
+    linha.dataset.mensagemId = dados.id;
+    linha.dataset.enviadoEm = dados.enviadoEm;
 
     const autor = document.createElement("span");
 
@@ -1807,8 +1831,8 @@ player.addEventListener("error", function() {
     ) {
 
       avisoSync.textContent =
-        "Selecione o mesmo arquivo de vídeo " +
-        "que está sendo reproduzido pelo outro.";
+        "Selecione o mesmo arquivo de vÃ­deo " +
+        "que estÃ¡ sendo reproduzido pelo outro.";
 
       acompanhar.style.display = "none";
 
@@ -1864,7 +1888,7 @@ player.addEventListener("error", function() {
 
           avisoSync.textContent =
             "Toque em Acompanhar filme para " +
-            "iniciar a reprodução neste aparelho.";
+            "iniciar a reproduÃ§Ã£o neste aparelho.";
 
           return;
         }
@@ -1875,7 +1899,7 @@ player.addEventListener("error", function() {
       acompanhar.style.display = "none";
 
       avisoSync.textContent =
-        "Nossos filmes estão sincronizados. ♡";
+        "Nossos filmes estÃ£o sincronizados. â¡";
 
     } catch {
 
@@ -1885,7 +1909,7 @@ player.addEventListener("error", function() {
           "inline-block";
 
         avisoSync.textContent =
-          "Sincronização pendente.";
+          "SincronizaÃ§Ã£o pendente.";
       }
 
     } finally {
@@ -1985,7 +2009,7 @@ player.addEventListener("error", function() {
 
         avisoSync.textContent =
           "Filme selecionado. Toque no play " +
-          "para compartilhar a reprodução.";
+          "para compartilhar a reproduÃ§Ã£o.";
       }
     }
   );
@@ -2016,7 +2040,7 @@ player.addEventListener("error", function() {
       } catch {
 
         estadoSala.textContent =
-          "Não foi possível verificar seu acesso.";
+          "NÃ£o foi possÃ­vel verificar seu acesso.";
       }
     }
   );
@@ -2107,13 +2131,8 @@ player.addEventListener("error", function() {
 })();
 </script>
 
-
-})();
-</script>
-
 <script src="interface.js"></script>
+<script src="perfis.js"></script>
 
 </body>
 </html>
-
-
