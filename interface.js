@@ -1146,3 +1146,142 @@
 
 })();
 
+
+/* NOSSO CINEMA — PURE BLACK */
+
+(function () {
+
+  const estilo = document.createElement("style");
+
+  estilo.id = "paletaPureBlackCinema";
+
+  estilo.textContent = `
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body,
+    body.cinemaAberto #cinema {
+      background: #000000 !important;
+      color: #eeeeee !important;
+    }
+
+    #cabecalhoCinema {
+      background: #000000 !important;
+      border-color: #202020 !important;
+    }
+
+    .marcaCinema,
+    #menuCinema {
+      color: #eeeeee !important;
+    }
+
+    #opcoesCinema {
+      background: #101010 !important;
+      border-color: #333333 !important;
+    }
+
+    #filmeVazioCinema {
+      background: #080808 !important;
+      color: #888888 !important;
+    }
+
+    #filmeVazioCinema p {
+      color: #aaaaaa !important;
+    }
+
+    #informacoesCinema,
+    #cinema #chatCinema {
+      border-color: #202020 !important;
+    }
+
+    #tituloFilme,
+    #boasVindas,
+    .pessoaCinema {
+      color: #eeeeee !important;
+    }
+
+    #status,
+    #sessaoStatus,
+    #estadoSala,
+    #avisoSync {
+      color: #999999 !important;
+    }
+
+    #cinema #chatCinema > h2 {
+      color: #bbbbbb !important;
+    }
+
+    #cinema #mensagensCinema {
+      background: #000000 !important;
+    }
+
+    .cabecalhoMensagemCinema,
+    .horaMensagemCinema {
+      color: #999999 !important;
+    }
+
+    .balaoMensagemCinema {
+      background: #141414 !important;
+      color: #eeeeee !important;
+    }
+
+    .propria .balaoMensagemCinema {
+      background: #292929 !important;
+    }
+
+    .avatarCinema {
+      background: #141414 !important;
+      border-color: #333333 !important;
+      color: #eeeeee !important;
+    }
+
+    .propria .avatarCinema {
+      background: #292929 !important;
+      border-color: #444444 !important;
+    }
+
+    #cinema #formChatCinema {
+      background: #080808 !important;
+      border-color: #202020 !important;
+    }
+
+    #formChatCinema #textoChatCinema {
+      background: #141414 !important;
+      color: #eeeeee !important;
+      border-color: #353535 !important;
+      caret-color: #eeeeee !important;
+    }
+
+    #formChatCinema #textoChatCinema::placeholder {
+      color: #999999 !important;
+    }
+
+    #formChatCinema #textoChatCinema:focus {
+      outline: 1px solid #666666 !important;
+      border-color: #666666 !important;
+      box-shadow: none !important;
+    }
+
+    #formChatCinema #enviarChatCinema {
+      background: #eeeeee !important;
+      color: #000000 !important;
+    }
+
+    #opcoesCinema button,
+    #escolherFilmeCinema,
+    #reconectar,
+    #reentrarSala,
+    #acompanharFilme {
+      background: #202020 !important;
+      border-color: #353535 !important;
+      color: #eeeeee !important;
+    }
+
+  `;
+
+  document.head.appendChild(estilo);
+
+})();
+
