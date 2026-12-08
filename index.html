@@ -889,6 +889,7 @@ async function criarSessao(restaurar) {
     "Sess\u00e3o de reprodu\u00e7\u00e3o ativa.";
 
   programarRenovacao();
+  window.dispatchEvent(new Event("cinema:driveSessao"));
 }
 
 function programarRenovacao() {
@@ -938,6 +939,7 @@ function pedirReconexao() {
 
 function reconectar() {
 
+  if ((sessaoAtual && !sessaoAtual.renovacao) || !arquivoAtual) { window.dispatchEvent(new Event("cinema:driveTentar")); return; }
   if (!acesso || !arquivoAtual || renovando) {
     return;
   }
@@ -953,7 +955,7 @@ function reconectar() {
 
 async function renovarSessao(manual) {
 
-  if (!acesso || !sessaoAtual || renovando) {
+  if (!acesso || !sessaoAtual || !sessaoAtual.renovacao || renovando) {
     return;
   }
 
@@ -1449,6 +1451,39 @@ player.addEventListener("error", function() {
   ytStyle.textContent = `#youtubeCinema{display:none;width:100%;height:100%;min-height:200px;position:relative;background:#000}#youtubeCinema iframe{width:100%;height:100%;min-height:200px;border:0} .youtubeAtivo #youtubeCinema{display:block} .youtubeAtivo #player,.youtubeAtivo #filmeVazioCinema{display:none!important} #youtubeAviso{font-size:12px;margin:4px 0;color:#bbb} #youtubeAviso:empty{display:none} #youtubeAcompanhar[hidden]{display:none!important}`;
   document.head.append(ytStyle);
   ytFollow.id='youtubeAcompanhar';
+  let driveEpoch=0, driveConvite=null, drivePendente=null;
+  function driveCancelar(){driveEpoch++;driveConvite=null;drivePendente=null;}
+  function anunciarDrive(){
+    if(!autorizado || ytId || !arquivoAtual || !sessaoAtual?.renovacao)return;
+    const d={tipo:"sincronizar",plataforma:"drive",filme:arquivoAtual.id,pausado:player.paused,tempo:player.currentTime||0};
+    enviar(d);
+    enviar({tipo:"compartilharDrive",filme:arquivoAtual.id,sessao:sessaoAtual.sessao});
+  }
+  async function receberDrive(d,forcar=false){
+    if(!autorizado||d.usuario===usuarioSala||d.expira<=Date.now())return;
+    if(estadoRemoto?.plataforma==="youtube"||estadoRemoto?.filme!==d.filme)return;
+    if(!forcar && (drivePendente===d.convite || (arquivoAtual?.id===d.filme && sessaoAtual && !player.error)))return;
+    if(botao.disabled||renovando)return;
+    const epoch=++driveEpoch, login=acesso, g=geracao;
+    driveConvite=d;drivePendente=d.convite;
+    try{
+      const r=await fetch(SERVIDOR+"/acompanhar-sessao",{method:"POST",headers:{"Content-Type":"application/json","X-Cinema-Session":login},body:JSON.stringify({convite:d.convite})});
+      if(!r.ok)throw Error("Sessao indisponivel");
+      const info=await r.json(), u=new URL(info.url);
+      if(u.origin!==SERVIDOR||!/^\/video\/[a-f0-9-]{36}$/.test(u.pathname)||!Number.isFinite(info.expiraEm)||info.expiraEm<=0)throw Error("Sessao invalida");
+      if(epoch!==driveEpoch||g!==geracao||login!==acesso||!autorizado||estadoRemoto?.filme!==d.filme||estadoRemoto?.plataforma==="youtube")return;
+      ytStop();clearTimeout(temporizador);clearTimeout(envioPendente);envioPendente=null;
+      bloqueioAte=Date.now()+2000;precisaToque=false;
+      arquivoAtual=null;sessaoAtual=null;player.pause();
+      arquivoAtual={id:d.filme,nome:"Filme compartilhado"};sessaoAtual=info;sessaoExpira=Date.now()+info.expiraEm*1000;
+      titulo.textContent=arquivoAtual.nome;player.src=u.href;player.style.display="block";player.load();
+      botaoReconectar.style.display="none";sessaoStatus.textContent="Sessao compartilhada ativa.";
+    }catch{if(epoch===driveEpoch){avisoSync.textContent="Nao foi possivel carregar o filme compartilhado.";botaoReconectar.style.display="inline-block";}}
+    finally{if(epoch===driveEpoch)drivePendente=null;}
+  }
+  window.addEventListener("cinema:driveSessao",anunciarDrive);
+  window.addEventListener("cinema:driveEscolhido",driveCancelar);
+  window.addEventListener("cinema:driveTentar",()=>{if(driveConvite)receberDrive(driveConvite,true);});
   function ytMount(){
     const area=document.getElementById('areaFilmeCinema') || player.parentElement;
     if(ytBox.parentElement!==area) area.append(ytBox);
@@ -1496,7 +1531,7 @@ player.addEventListener("error", function() {
   }
   async function ytOpen(id,d){
     if(ytId===id){ytApply(d);return;}
-    ytStop(); ytId=id; ytTarget=d; const epoch=ytEpoch;
+    driveCancelar(); ytStop(); ytId=id; ytTarget=d; const epoch=ytEpoch;
     clearTimeout(envioPendente); envioPendente=null; clearTimeout(temporizador);
     arquivoAtual=null; sessaoAtual=null; player.pause();player.removeAttribute('src');player.load();player.style.display='none';
     ytMount(); ytNote.textContent='Carregando YouTube...';
@@ -1572,6 +1607,7 @@ player.addEventListener("error", function() {
   }
 
   function fecharSala() {
+    driveCancelar();
 
     ytStop();
     encerrado = true;
@@ -1770,8 +1806,11 @@ player.addEventListener("error", function() {
       }
 
       if (["chatEstado","chatExcluido","chatReacoes","digitando","erroChat"].includes(dados.tipo)) { eventoChat(dados); return; }
+      if(dados.tipo === "driveCompartilhado"){receberDrive(dados);return;}
+      if(dados.tipo === "erroCompartilhamento"){avisoSync.textContent="Nao foi possivel compartilhar o filme.";return;}
       if (dados.tipo === "sincronizar") {
 
+        if(driveConvite && driveConvite.filme!==dados.filme)driveCancelar();
         estadoRemoto = dados;
         if (dados.plataforma === "youtube") {
           if (dados.usuario === usuarioSala && ytId === dados.filme) { ytTarget=dados; return; }
