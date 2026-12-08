@@ -227,6 +227,23 @@ body.cinemaAberto #youtubeAviso {font:11px/1.4 -apple-system,BlinkMacSystemFont,
 body.cinemaAberto #cinema button:focus-visible,body.cinemaAberto .chatActions button:focus-visible,body.cinemaAberto .chatActions input:focus {outline:1px solid #999!important;outline-offset:2px;box-shadow:none!important}
 body.cinemaAberto .chatActions {border-color:#383838;background:#111}
 </style>
+<style id="acabamentoJanelasCinema">
+body #centralCinema button:focus,body #ytPesquisaCinema button:focus,body #ytPesquisaCinema input:focus,body #colecaoCinema button:focus {outline:1px solid #888!important;outline-offset:2px!important;box-shadow:none!important}
+body #colecaoCinema {padding:16px;}
+body #colecaoCinema [data-salvar] {margin:8px 0;}
+body #colecaoCinema header button {margin:0;width:40px;height:40px;padding:0;}
+body #colecaoCinema article {display:grid;grid-template-columns: minmax(52px,76px) minmax(0,1fr) 40px 40px;gap:8px;align-items:center;text-align:left;font-family:-apple-system,BlinkMacSystemFont,sans-serif;}
+body #colecaoCinema article img,body #colecaoCinema .colecaoFilmeIcone {width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;}
+body #colecaoCinema .colecaoFilmeIcone {display:grid;place-items:center;background:#171717;color:#dfcdb4;}
+body #colecaoCinema .colecaoFilmeIcone svg {width:24px;height:24px;}
+body #colecaoCinema article div {min-width:0;overflow-wrap:anywhere;}
+body #colecaoCinema article strong {font-size:13px;font-weight:600;line-height:1.4;word-break:normal;}
+body #colecaoCinema article small {font-size:11px;line-height:1.4;}
+body #colecaoCinema article button {margin:0;padding:0;width:40px;height:44px;display:grid;place-items:center;border-radius:10px;font:16px -apple-system,BlinkMacSystemFont,sans-serif;}
+body #colecaoCinema article button:first-of-type {color:#dfcdb4;}
+body #colecaoCinema article button:last-of-type {color:#aaa;}
+@media(max-width:360px){body #colecaoCinema article{grid-template-columns:52px minmax(0,1fr) 36px 36px;gap:5px;}body #colecaoCinema article button{width:36px;} }
+</style>
 </head>
 
 <body>
@@ -1667,8 +1684,8 @@ player.addEventListener("error", function() {
     for(const f of favoritos){
       const a=document.createElement('article'), d=document.createElement('div'), t=document.createElement('strong'), sub=document.createElement('small');
       t.textContent=f.titulo;sub.textContent=(f.plataforma==='youtube'?'YouTube':'Google Drive')+' · '+(f.usuario==='icaro'?'Ícaro':'Draven');d.append(t,sub);
-      if(f.plataforma==='youtube'){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src='https://i.ytimg.com/vi/'+f.filme+'/mqdefault.jpg';a.append(im);}
-      const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Assistir '+f.titulo);
+      if(f.plataforma==='youtube'){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src='https://i.ytimg.com/vi/'+f.filme+'/mqdefault.jpg';a.append(im);}else{const placeholder=document.createElement('span');placeholder.className='colecaoFilmeIcone';placeholder.setAttribute('aria-hidden','true');placeholder.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></svg>';a.append(placeholder);}
+      const play=document.createElement('button');play.type='button';play.textContent='\u25B6\uFE0E';play.setAttribute('aria-label','Assistir '+f.titulo);
       play.onclick=()=>{if(!autorizado)return;if(f.plataforma==='youtube'){if(ytSelect(f.filme))colecao.close();else cm.textContent='Aguarde a sala.';}else{if(!confirm('Selecione novamente no Drive: '+f.titulo))return;colecao.close();conectar();}};
       const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label','Remover '+f.titulo);del.onclick=()=>{if(confirm('Remover da coleção dos dois?'))enviar({tipo:'colecaoRemover',plataforma:f.plataforma,filme:f.filme});};
       a.append(d,play,del);cl.append(a);
