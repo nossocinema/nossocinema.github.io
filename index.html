@@ -1545,7 +1545,6 @@ player.addEventListener("error", function() {
     }catch{if(epoch===ytEpoch)ytNote.textContent='Nao foi possivel carregar o YouTube. Escolha o link novamente.';}
   }
   ytFollow.onclick=()=>{if(ytTarget)ytApply(ytTarget,true);};
-  const YOUTUBE_SEARCH_KEY = 'COLE_SUA_CHAVE_AQUI';
   function ytSelect(id){
     if(!autorizado||renovando||botao.disabled||!/^[\w-]{11}$/.test(id))return false;
     const d={tipo:'sincronizar',plataforma:'youtube',filme:id,pausado:true,tempo:0,usuario:usuarioSala,atualizadoEm:Date.now()+relogio};
@@ -1561,16 +1560,15 @@ player.addEventListener("error", function() {
   const sf=searchDialog.querySelector('form'), si=sf.querySelector('input'), sr=searchDialog.querySelector('[data-results]'), ss=searchDialog.querySelector('[role=status]'), sm=searchDialog.querySelector('[data-more]');
   let sq='', nextPage='', searchAbort=null;
   function durationLabel(s){const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s||'');if(!m)return '';const h=+m[1]||0,n=+m[2]||0,t=+m[3]||0;return h?h+':'+String(n).padStart(2,'0')+':'+String(t).padStart(2,'0'):n+':'+String(t).padStart(2,'0');}
-  async function ytData(path,params,signal){const u=new URL('https://www.googleapis.com/youtube/v3/'+path);for(const [k,v] of Object.entries({...params,key:YOUTUBE_SEARCH_KEY}))u.searchParams.set(k,v);const r=await fetch(u,{signal,referrerPolicy:'strict-origin-when-cross-origin'});if(!r.ok)throw Error(r.status===403?'Pesquisa indisponível: confira a chave ou a cota.':'Não foi possível pesquisar. Tente novamente.');return r.json();}
+  async function ytData(q,pageToken,signal){const r=await fetch(SERVIDOR+'/youtube-pesquisa',{method:'POST',headers:{'Content-Type':'application/json','X-Cinema-Session':acesso},body:JSON.stringify({q,pageToken}),signal});const data=await r.json();if(!r.ok)throw Error(data.erro||'Não foi possível pesquisar.');return data;}
   async function searchVideos(more=false){
     if(!autorizado||!searchDialog.open)return;
-    if(YOUTUBE_SEARCH_KEY==='COLE_SUA_CHAVE_AQUI'){ss.textContent='Configure a chave da API primeiro.';return;}
     searchAbort?.abort();const ac=new AbortController();searchAbort=ac;
     if(!more){sq=si.value.trim();nextPage='';sr.replaceChildren();}if(!sq)return;
     sm.hidden=true;ss.textContent='Pesquisando...';
-    try{const data=await ytData('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'12',q:sq,...(more&&nextPage?{pageToken:nextPage}:{})},ac.signal);
-      const ids=(data.items||[]).map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||''));
-      const details=ids.length?await ytData('videos',{part:'snippet,contentDetails,status',id:ids.join(',')},ac.signal):{items:[]};
+    try{const data=await ytData(sq,more?nextPage:'',ac.signal);
+      const ids=data.ids||[];
+      const details=data;
       if(ac.signal.aborted||!searchDialog.open||!autorizado)return;
       const byId=new Map((details.items||[]).map(x=>[x.id,x]));
       for(const id of ids){const v=byId.get(id);if(!v?.status?.embeddable)continue;const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';img.alt='';img.loading='lazy';const txt=document.createElement('span');txt.textContent=v.snippet.title;const sub=document.createElement('small');sub.textContent=v.snippet.channelTitle+' · '+(durationLabel(v.contentDetails?.duration)||'Vídeo');txt.append(sub);b.append(img,txt);b.onclick=()=>{if(ytSelect(id))searchDialog.close();else ss.textContent='Aguarde a conexão da sala.';};sr.append(b);}
