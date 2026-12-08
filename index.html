@@ -1545,13 +1545,43 @@ player.addEventListener("error", function() {
     }catch{if(epoch===ytEpoch)ytNote.textContent='Nao foi possivel carregar o YouTube. Escolha o link novamente.';}
   }
   ytFollow.onclick=()=>{if(ytTarget)ytApply(ytTarget,true);};
-  ytButton.onclick=()=>{
-    if(!autorizado||renovando||botao.disabled){alert('Aguarde a sala e o seletor ficarem disponiveis.');return;}
-    const raw=prompt('Cole o link do YouTube:');if(raw===null)return;
-    const id=ytParse(raw);if(!id){alert('Link de video invalido.');return;}
+  const YOUTUBE_SEARCH_KEY = 'COLE_SUA_CHAVE_AQUI';
+  function ytSelect(id){
+    if(!autorizado||renovando||botao.disabled||!/^[\w-]{11}$/.test(id))return false;
     const d={tipo:'sincronizar',plataforma:'youtube',filme:id,pausado:true,tempo:0,usuario:usuarioSala,atualizadoEm:Date.now()+relogio};
-    if(enviar(d)){estadoRemoto=d;ytOpen(id,d);}
-  };
+    if(enviar(d)){estadoRemoto=d;ytOpen(id,d);return true;}return false;
+  }
+  const searchDialog=document.createElement('dialog');
+  searchDialog.id='ytPesquisaCinema';
+  searchDialog.innerHTML='<header><strong>YouTube</strong><button type="button" data-close aria-label="Fechar">×</button></header><form><input type="search" placeholder="Pesquisar vídeos..." aria-label="Pesquisar vídeos" required maxlength="150"><button type="submit">Buscar</button></form><button type="button" data-link>Colar link do YouTube</button><p role="status" aria-live="polite"></p><div data-results></div><button type="button" data-more hidden>Mais resultados</button>';
+  document.body.append(searchDialog);
+  const searchStyle=document.createElement('style');
+  searchStyle.textContent=`#ytPesquisaCinema{background:#090909;color:#eee;border:1px solid #333;border-radius:16px;width:min(90vw,480px);max-height:80dvh;overflow:auto;padding:16px;box-sizing:border-box}#ytPesquisaCinema::backdrop{background:#000b}#ytPesquisaCinema header,#ytPesquisaCinema form{display:flex;align-items:center;gap:8px;margin-bottom:12px}#ytPesquisaCinema header{justify-content:space-between}#ytPesquisaCinema input{min-width:0;flex:1;background:#151515;color:white;border:1px solid #444;border-radius:8px;padding:10px;font-size:16px}#ytPesquisaCinema button{background:#161616;color:#eee;border:1px solid #333;border-radius:8px;padding:9px;font-size:14px}#ytPesquisaCinema button[hidden]{display:none!important}#ytPesquisaCinema [data-results] button{display:flex;width:100%;gap:10px;text-align:left;align-items:center;margin:8px 0}#ytPesquisaCinema img{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}#ytPesquisaCinema small{display:block;color:#aaa;margin-top:5px}#ytPesquisaCinema p{font-size:13px;color:#bbb}`;
+  document.head.append(searchStyle);
+  const sf=searchDialog.querySelector('form'), si=sf.querySelector('input'), sr=searchDialog.querySelector('[data-results]'), ss=searchDialog.querySelector('[role=status]'), sm=searchDialog.querySelector('[data-more]');
+  let sq='', nextPage='', searchAbort=null;
+  function durationLabel(s){const m=/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(s||'');if(!m)return '';const h=+m[1]||0,n=+m[2]||0,t=+m[3]||0;return h?h+':'+String(n).padStart(2,'0')+':'+String(t).padStart(2,'0'):n+':'+String(t).padStart(2,'0');}
+  async function ytData(path,params,signal){const u=new URL('https://www.googleapis.com/youtube/v3/'+path);for(const [k,v] of Object.entries({...params,key:YOUTUBE_SEARCH_KEY}))u.searchParams.set(k,v);const r=await fetch(u,{signal,referrerPolicy:'strict-origin-when-cross-origin'});if(!r.ok)throw Error(r.status===403?'Pesquisa indisponível: confira a chave ou a cota.':'Não foi possível pesquisar. Tente novamente.');return r.json();}
+  async function searchVideos(more=false){
+    if(!autorizado||!searchDialog.open)return;
+    if(YOUTUBE_SEARCH_KEY==='COLE_SUA_CHAVE_AQUI'){ss.textContent='Configure a chave da API primeiro.';return;}
+    searchAbort?.abort();const ac=new AbortController();searchAbort=ac;
+    if(!more){sq=si.value.trim();nextPage='';sr.replaceChildren();}if(!sq)return;
+    sm.hidden=true;ss.textContent='Pesquisando...';
+    try{const data=await ytData('search',{part:'snippet',type:'video',videoEmbeddable:'true',videoSyndicated:'true',maxResults:'12',q:sq,...(more&&nextPage?{pageToken:nextPage}:{})},ac.signal);
+      const ids=(data.items||[]).map(x=>x.id?.videoId).filter(x=>/^[\w-]{11}$/.test(x||''));
+      const details=ids.length?await ytData('videos',{part:'snippet,contentDetails,status',id:ids.join(',')},ac.signal):{items:[]};
+      if(ac.signal.aborted||!searchDialog.open||!autorizado)return;
+      const byId=new Map((details.items||[]).map(x=>[x.id,x]));
+      for(const id of ids){const v=byId.get(id);if(!v?.status?.embeddable)continue;const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src='https://i.ytimg.com/vi/'+id+'/mqdefault.jpg';img.alt='';img.loading='lazy';const txt=document.createElement('span');txt.textContent=v.snippet.title;const sub=document.createElement('small');sub.textContent=v.snippet.channelTitle+' · '+(durationLabel(v.contentDetails?.duration)||'Vídeo');txt.append(sub);b.append(img,txt);b.onclick=()=>{if(ytSelect(id))searchDialog.close();else ss.textContent='Aguarde a conexão da sala.';};sr.append(b);}
+      nextPage=data.nextPageToken||'';sm.hidden=!nextPage;ss.textContent=sr.children.length?'Escolha um vídeo para assistir juntos.':'Nenhum vídeo disponível encontrado.';
+    }catch(e){if(!ac.signal.aborted){ss.textContent=e.message;sm.hidden=!nextPage;}}
+  }
+  sf.onsubmit=e=>{e.preventDefault();searchVideos();};sm.onclick=()=>searchVideos(true);
+  searchDialog.querySelector('[data-close]').onclick=()=>searchDialog.close();
+  searchDialog.addEventListener('close',()=>searchAbort?.abort());
+  searchDialog.querySelector('[data-link]').onclick=()=>{const raw=prompt('Cole o link do YouTube:');if(raw===null)return;const id=ytParse(raw);if(!id){ss.textContent='Link de vídeo inválido.';return;}if(ytSelect(id))searchDialog.close();};
+  ytButton.onclick=()=>{if(!autorizado||renovando||botao.disabled){alert('Aguarde a sala e o seletor ficarem disponíveis.');return;}searchDialog.showModal();};
   setInterval(()=>{
     if(!autorizado||!ytReady||!ytId||!yt||document.hidden)return;
     try{const state=yt.getPlayerState(), t=yt.getCurrentTime(), now=Date.now();
