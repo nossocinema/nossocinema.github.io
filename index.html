@@ -1487,7 +1487,7 @@ player.addEventListener("error", function() {
   function ytMount(){
     const area=document.getElementById('areaFilmeCinema') || player.parentElement;
     if(ytBox.parentElement!==area) area.append(ytBox);
-    if(!ytButton.isConnected) botao.insertAdjacentElement('afterend',ytButton);
+    // Platform selection is handled by the central dialog.
     if(!ytNote.isConnected) painel.insertBefore(ytNote,painel.firstChild);
     if(!ytFollow.isConnected) ytNote.insertAdjacentElement('afterend',ytFollow);
     area.classList.toggle('youtubeAtivo',!!ytId);
@@ -1580,6 +1580,27 @@ player.addEventListener("error", function() {
   searchDialog.addEventListener('close',()=>searchAbort?.abort());
   searchDialog.querySelector('[data-link]').onclick=()=>{const raw=prompt('Cole o link do YouTube:');if(raw===null)return;const id=ytParse(raw);if(!id){ss.textContent='Link de vídeo inválido.';return;}if(ytSelect(id))searchDialog.close();};
   ytButton.onclick=()=>{if(!autorizado||renovando||botao.disabled){alert('Aguarde a sala e o seletor ficarem disponíveis.');return;}searchDialog.showModal();};
+  // Central de entretenimento: reuse the existing platform actions.
+  const central = document.createElement('dialog');
+  central.id = 'centralCinema';
+  central.setAttribute('aria-labelledby','centralTitulo');
+  central.innerHTML = `<header><span>Nosso Cinema</span><button type="button" data-fechar aria-label="Fechar central">×</button></header>
+    <div class="centralIntro"><span aria-hidden="true" class="centralLua">☾</span><h2 id="centralTitulo">O que vamos assistir?</h2><p>O mundo lá fora pode esperar. ♡</p></div>
+    <div class="centralPlataformas">
+      <button type="button" data-youtube><svg aria-hidden="true" viewBox="0 0 80 64"><rect x="5" y="9" width="70" height="46" rx="13" fill="#ff0033"/><path d="M33 21L33 43L52 32Z" fill="white"/></svg><strong>YouTube</strong><small>Vídeos e músicas</small></button>
+      <button type="button" data-drive><svg aria-hidden="true" viewBox="0 0 80 64"><path d="M29 5H49L20 55L10 38Z" fill="#34a853"/><path d="M29 5H49L70 38H50Z" fill="#fbbc04"/><path d="M10 38H70L60 55H20Z" fill="#4285f4"/></svg><strong>Google Drive</strong><small>Filmes e séries</small></button>
+    </div><p class="centralRodape">Um universo particular, só nosso.</p>`;
+  document.body.append(central);
+  const centralStyle=document.createElement('style');
+  centralStyle.textContent=`#centralCinema{background:#000;color:#eee;border:1px solid #292929;border-radius:22px;width:min(92vw,440px);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:20px;margin:auto;box-shadow:0 12px 60px #0009}#centralCinema::backdrop{background:#000c}#centralCinema header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #252525;padding-bottom:12px;font-size:14px}#centralCinema button{font:inherit;color:#eee;background:#101010;border:1px solid #292929;border-radius:14px;cursor:pointer;margin:0;box-sizing:border-box}#centralCinema [data-fechar]{width:40px;height:40px;font-size:24px;padding:0}#centralCinema .centralIntro{text-align:center;padding:22px 0}#centralCinema .centralLua{font-size:44px;color:#d9c5ac;line-height:1}#centralCinema h2{font-size:21px;margin:12px 0 6px;color:#eee}#centralCinema p{font-size:13px;color:#aaa;margin:0}#centralCinema .centralPlataformas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#centralCinema .centralPlataformas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:145px;padding:12px 5px;width:100%}#centralCinema svg{width:65px;height:52px}#centralCinema strong{font-size:15px}#centralCinema small{font-size:11px;color:#aaa}#centralCinema .centralRodape{text-align:center;margin-top:24px;color:#888}#centralCinema button:focus-visible{outline:2px solid #aaa;outline-offset:2px}#centralCinema button:active{background:#222}`;
+  document.head.append(centralStyle);
+  botao.textContent='Escolher plataforma';
+  botao.onclick=()=>{if(acesso&&!botao.disabled&&!central.open)central.showModal();};
+  central.querySelector('[data-fechar]').onclick=()=>central.close();
+  central.querySelector('[data-drive]').onclick=()=>{central.close();conectar();};
+  central.querySelector('[data-youtube]').onclick=()=>{central.close();ytButton.click();};
+  central.addEventListener('click',e=>{if(e.target===central){const r=central.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)central.close();}});
+  window.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('escolherFilmeCinema');if(b)b.textContent='Escolher plataforma';});
   setInterval(()=>{
     if(!autorizado||!ytReady||!ytId||!yt||document.hidden)return;
     try{const state=yt.getPlayerState(), t=yt.getCurrentTime(), now=Date.now();
@@ -1635,6 +1656,8 @@ player.addEventListener("error", function() {
   }
 
   function fecharSala() {
+    if(central.open)central.close();
+    if(searchDialog.open)searchDialog.close();
     driveCancelar();
 
     ytStop();
