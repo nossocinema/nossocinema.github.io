@@ -184,6 +184,24 @@ input {
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Nosso Cinema">
+
+<style id="acabamentoEntradaCinema">
+/* Visual only; keep the existing login and room logic. */
+body:has(> #entrada:not([style*="display: none"])) { background:#000 !important; }
+body:has(> #entrada:not([style*="display: none"])) > h1 { color:#e5d4bc !important; font-size:clamp(22px,6vw,30px); letter-spacing:.19em; font-weight:400; }
+body:has(> #entrada:not([style*="display: none"])) > .subtitulo { color:#a49b91 !important; }
+body #entrada { background:#080808 !important; border:1px solid #292724 !important; border-radius:24px !important; color:#e5d4bc !important; box-shadow:0 12px 40px #0008; padding:26px 22px; }
+#entrada .lua { color:#d9c5ac !important; font-size:48px; line-height:1.15; }
+#entrada h2 { color:#eee5d9 !important; font-weight:400; }
+#entrada .frase,#entrada .rodape { color:#a9a19a !important; }
+#entrada label { color:#d5c9ba !important; }
+#entrada input { background:#111 !important; border:1px solid #393633 !important; color:#f2ede7 !important; border-radius:12px !important; font-size:16px; }
+#entrada input:focus { outline:2px solid #a99a88 !important; outline-offset:1px; }
+#entrada #entrar { background:#dfcdb4 !important; color:#171411 !important; border:1px solid #dfcdb4 !important; border-radius:12px !important; }
+#entrada #mostrarSenha { color:#c4b7a6 !important; }
+#entrada button:focus-visible { outline:2px solid #a99a88 !important; outline-offset:2px; }
+@media (prefers-reduced-motion:no-preference) { #entrada { animation:entradaCinemaSuave .35s ease-out; } @keyframes entradaCinemaSuave { from { opacity:.6; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } } }
+</style>
 </head>
 
 <body>
