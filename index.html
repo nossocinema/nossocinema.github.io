@@ -1599,6 +1599,40 @@ player.addEventListener("error", function() {
   central.querySelector('[data-fechar]').onclick=()=>central.close();
   central.querySelector('[data-drive]').onclick=()=>{central.close();conectar();};
   central.querySelector('[data-youtube]').onclick=()=>{central.close();ytButton.click();};
+  // Colecao compartilhada: sem tokens ou URLs temporarias.
+  const colecao = document.createElement('dialog');
+  colecao.id='colecaoCinema';
+  colecao.innerHTML='<header><strong>Nossa coleção ♡</strong><button type="button" data-fechar aria-label="Fechar coleção">×</button></header><p>Pequenas escolhas para os nossos momentos.</p><button type="button" data-salvar>♡ Salvar conteúdo atual</button><p role="status" aria-live="polite"></p><div data-lista></div>';
+  document.body.append(colecao);
+  const cs=document.createElement('style');
+  cs.textContent=`#colecaoCinema{background:#000;color:#eee;border:1px solid #292929;border-radius:22px;width:min(92vw,440px);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:20px;margin:auto}#colecaoCinema::backdrop{background:#000c}#colecaoCinema header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #252525;padding-bottom:12px}#colecaoCinema p{font-size:13px;color:#aaa}#colecaoCinema button,#centralCinema [data-colecao]{background:#111;color:#eee;border:1px solid #333;border-radius:12px;padding:10px;font:inherit;cursor:pointer}#centralCinema [data-colecao]{width:100%;margin-top:12px;color:#d9c5ac}#colecaoCinema [data-salvar]{width:100%;color:#d9c5ac}#colecaoCinema article{display:flex;align-items:center;gap:10px;border-bottom:1px solid #252525;padding:12px 0}#colecaoCinema article img{width:80px;border-radius:6px}#colecaoCinema article div{flex:1;min-width:0;overflow-wrap:anywhere}#colecaoCinema small{display:block;color:#aaa;margin-top:5px}#colecaoCinema article button{padding:8px;flex-shrink:0}#colecaoCinema button:focus-visible{outline:2px solid #aaa;outline-offset:2px}`;
+  document.head.append(cs);
+  const cb=document.createElement('button');cb.type='button';cb.dataset.colecao='';cb.textContent='♡ Nossa coleção';central.querySelector('.centralPlataformas').after(cb);
+  const cl=colecao.querySelector('[data-lista]'), cm=colecao.querySelector('[role=status]');
+  let favoritos=[];
+  function renderColecao(){
+    cl.replaceChildren();
+    if(!favoritos.length){cl.textContent='Ainda não temos favoritos.';return;}
+    for(const f of favoritos){
+      const a=document.createElement('article'), d=document.createElement('div'), t=document.createElement('strong'), sub=document.createElement('small');
+      t.textContent=f.titulo;sub.textContent=(f.plataforma==='youtube'?'YouTube':'Google Drive')+' · '+(f.usuario==='icaro'?'Ícaro':'Draven');d.append(t,sub);
+      if(f.plataforma==='youtube'){const im=document.createElement('img');im.alt='';im.loading='lazy';im.src='https://i.ytimg.com/vi/'+f.filme+'/mqdefault.jpg';a.append(im);}
+      const play=document.createElement('button');play.type='button';play.textContent='▶';play.setAttribute('aria-label','Assistir '+f.titulo);
+      play.onclick=()=>{if(!autorizado)return;if(f.plataforma==='youtube'){if(ytSelect(f.filme))colecao.close();else cm.textContent='Aguarde a sala.';}else{if(!confirm('Selecione novamente no Drive: '+f.titulo))return;colecao.close();conectar();}};
+      const del=document.createElement('button');del.type='button';del.textContent='×';del.setAttribute('aria-label','Remover '+f.titulo);del.onclick=()=>{if(confirm('Remover da coleção dos dois?'))enviar({tipo:'colecaoRemover',plataforma:f.plataforma,filme:f.filme});};
+      a.append(d,play,del);cl.append(a);
+    }
+  }
+  cb.onclick=()=>{if(!autorizado){alert('Aguarde a conexão da sala.');return;}central.close();cm.textContent='Carregando coleção...';colecao.showModal();enviar({tipo:'colecaoListar'});};
+  colecao.querySelector('[data-fechar]').onclick=()=>colecao.close();
+  colecao.querySelector('[data-salvar]').onclick=()=>{
+    if(!autorizado)return;
+    let f;
+    if(ytId){let nome='';try{nome=yt?.getVideoData()?.title||'';}catch{}f={plataforma:'youtube',filme:ytId,titulo:nome||'Vídeo do YouTube'};}
+    else if(arquivoAtual?.id && sessaoAtual){f={plataforma:'drive',filme:arquivoAtual.id,titulo:arquivoAtual.nome};}
+    else{cm.textContent='Escolha um vídeo ou filme primeiro.';return;}
+    cm.textContent='Salvando...';if(!enviar({tipo:'colecaoSalvar',...f}))cm.textContent='Sala desconectada.';
+  };
   central.addEventListener('click',e=>{if(e.target===central){const r=central.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)central.close();}});
   window.addEventListener('DOMContentLoaded',()=>{const b=document.getElementById('escolherFilmeCinema');if(b)b.textContent='Escolher plataforma';});
   setInterval(()=>{
@@ -1656,6 +1690,7 @@ player.addEventListener("error", function() {
   }
 
   function fecharSala() {
+    if(colecao.open)colecao.close(); favoritos=[]; cl.replaceChildren();
     if(central.open)central.close();
     if(searchDialog.open)searchDialog.close();
     driveCancelar();
@@ -1813,6 +1848,8 @@ player.addEventListener("error", function() {
       }
 
       if (!autorizado) return;
+      if(dados.tipo==='colecaoEstado'){favoritos=Array.isArray(dados.itens)?dados.itens:[];cm.textContent='Coleção compartilhada atualizada.';renderColecao();return;}
+      if(dados.tipo==='colecaoErro'){cm.textContent=dados.mensagem;return;}
 
       if (["perfis", "perfilAtualizado", "erroPerfil"].includes(dados.tipo)) {
         eventoPerfis(dados);
