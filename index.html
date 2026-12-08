@@ -268,6 +268,20 @@ body.cinemaAberto.digitandoCinema #youtubeCinema,body.cinemaAberto.digitandoCine
 /* Em telas excepcionalmente baixas, reservar espaço mínimo para escrever. */
 body.cinemaAberto.digitandoCinema #areaFilmeCinema {height:min(56.25vw,32vh,360px,max(80px,calc(var(--tela-altura, 100dvh) - 145px))) !important;}
 </style>
+
+<style id="chatCompactoV2">
+body.cinemaAberto #formChatCinema #textoChatCinema:focus {outline:none!important;border-color:#777!important;box-shadow:none!important;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .horaMensagemCinema {display:none;}
+body.cinemaAberto.digitandoCinema #cinema #mensagensCinema {padding:3px 7px;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .mensagemCinema {margin-bottom:4px;gap:5px;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .conteudoMensagemCinema {max-width:85%;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .balaoMensagemCinema {padding:4px 9px;line-height:1.3;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .avatarCinema {margin-top:10px;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .mensagemCinema.continuaCinema .cabecalhoMensagemCinema {display:none;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .mensagemCinema.continuaCinema .avatarCinema {visibility:hidden;margin-top:0;height:0;}
+body.cinemaAberto.digitandoCinema #mensagensCinema .mensagemCinema.continuaCinema {margin-top:-2px;}
+body.cinemaAberto.digitandoCinema #cinema #formChatCinema {padding:2px 7px!important;}
+</style>
 </head>
 
 <body>
@@ -1470,6 +1484,7 @@ player.addEventListener("error", function() {
 
         <input
           id="textoChatCinema"
+          enterkeyhint="send"
           placeholder="Diga alguma coisa..."
           maxlength="500"
           autocomplete="off"
@@ -2093,6 +2108,30 @@ player.addEventListener("error", function() {
       mensagens.scrollHeight;
   }
 
+  // Keep the text field focused when tapping the send button.
+  enviarChat.addEventListener("pointerdown", function(evento) {
+    if (document.activeElement === textoChat && evento.button === 0) evento.preventDefault();
+  });
+  enviarChat.addEventListener("mousedown", function(evento) {
+    if (document.activeElement === textoChat) evento.preventDefault();
+  });
+  enviarChat.addEventListener("touchstart", function(evento) {
+    if (document.activeElement === textoChat && !enviarChat.disabled) {
+      evento.preventDefault();
+      // Submit on touchend, not touchstart, to allow cancellation.
+      toqueEnvio = true;
+    }
+  }, {passive:false});
+  let toqueEnvio = false;
+  enviarChat.addEventListener("touchcancel", () => { toqueEnvio = false; });
+  enviarChat.addEventListener("touchend", function(evento) {
+    if (!toqueEnvio) return;
+    toqueEnvio = false;
+    evento.preventDefault();
+    const t = evento.changedTouches[0];
+    const r = enviarChat.getBoundingClientRect();
+    if (t && t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom && !enviarChat.disabled) enviarChat.click();
+  }, {passive:false});
   document.getElementById("formChatCinema")
     .addEventListener("submit", function(evento) {
 
@@ -2108,6 +2147,7 @@ player.addEventListener("error", function() {
       })) {
 
         textoChat.value = "";
+        textoChat.focus({preventScroll:true});
         window.CinemaChatUI?.limpar();
         enviarChat.disabled = true;
 
@@ -2474,6 +2514,22 @@ player.addEventListener("error", function() {
 <script src="interface.js"></script>
 <script src="perfis.js"></script>
 <script src="chat.js?v=2"></script>
+<script>
+(function(){
+  const log = document.getElementById('mensagensCinema');
+  if (!log) return;
+  function agrupar(){
+    let anterior = null;
+    for (const linha of log.children) {
+      const usuario = linha.dataset.usuario;
+      linha.classList.toggle('continuaCinema', Boolean(usuario && anterior === usuario));
+      anterior = usuario || null;
+    }
+  }
+  new MutationObserver(agrupar).observe(log,{childList:true});
+  agrupar();
+})();
+</script>
 
 </body>
 </html>
