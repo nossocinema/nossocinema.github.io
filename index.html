@@ -202,6 +202,31 @@ body #entrada { background:#080808 !important; border:1px solid #292724 !importa
 #entrada button:focus-visible { outline:2px solid #a99a88 !important; outline-offset:2px; }
 @media (prefers-reduced-motion:no-preference) { #entrada { animation:entradaCinemaSuave .35s ease-out; } @keyframes entradaCinemaSuave { from { opacity:.6; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } } }
 </style>
+
+<style id="acabamentoSalaCinema">
+body.cinemaAberto #identidadeCinema .marcaCinema {color:#dfcdb4!important;font-family:Georgia,serif;letter-spacing:2px}
+body.cinemaAberto #conexaoCabecalhoCinema {font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#aaa;font-size:11px}
+body.cinemaAberto #menuCinema {color:#dfcdb4!important;min-width:44px;min-height:44px}
+body.cinemaAberto #opcoesCinema {border-color:#292929!important;border-radius:18px;padding:12px}
+body.cinemaAberto #opcoesCinema button {background:#151515!important;border-color:#303030!important;border-radius:10px;font:14px -apple-system,BlinkMacSystemFont,sans-serif;min-height:44px}
+body.cinemaAberto #opcoesCinema #sair {color:#aaa!important}
+body.cinemaAberto #opcoesCinema #boasVindas {color:#dfcdb4!important}
+body.cinemaAberto #detalhesSessaoCinema summary {font:13px -apple-system,BlinkMacSystemFont,sans-serif;color:#ccc}
+body.cinemaAberto #mensagensCinema .mensagemCinema {align-items:flex-start;gap:9px}
+body.cinemaAberto #mensagensCinema .avatarCinema {margin-top:17px}
+body.cinemaAberto #mensagensCinema .cabecalhoMensagemCinema {font:11px -apple-system,BlinkMacSystemFont,sans-serif}
+body.cinemaAberto #mensagensCinema .balaoMensagemCinema {font:15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;padding:10px 13px;border-radius:14px 14px 14px 4px}
+body.cinemaAberto #mensagensCinema .propria .balaoMensagemCinema {border-radius:14px 14px 4px 14px}
+body.cinemaAberto #chatCinema .chatReact {border-color:#383838;background:#141414;border-radius:14px}
+body.cinemaAberto #chatCinema .chatReact.mine {border-color:#777;background:#242424}
+body.cinemaAberto #chatCinema .chatQuote {border-color:#444;border-left-color:#888;background:#151515}
+body.cinemaAberto #formChatCinema #enviarChatCinema {background:#dfcdb4!important;color:#171411!important;width:44px;height:44px}
+body.cinemaAberto #formChatCinema #textoChatCinema {font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+body.cinemaAberto:not(.digitandoCinema) #cinema #formChatCinema {padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+body.cinemaAberto #youtubeAviso {font:11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;color:#aaa;margin:4px 10px}
+body.cinemaAberto #cinema button:focus-visible,body.cinemaAberto .chatActions button:focus-visible,body.cinemaAberto .chatActions input:focus {outline:1px solid #999!important;outline-offset:2px;box-shadow:none!important}
+body.cinemaAberto .chatActions {border-color:#383838;background:#111}
+</style>
 </head>
 
 <body>
@@ -1552,7 +1577,7 @@ player.addEventListener("error", function() {
     ytMuteUntil=Date.now()+2200; ytLast=null;
     try{const t=ytExpected(d); if(Math.abs(yt.getCurrentTime()-t)>1.2)yt.seekTo(t,true);
       if(d.pausado){yt.pauseVideo();ytFollow.hidden=true;}else{yt.playVideo();ytFollow.hidden=false;}
-      ytNote.textContent='YouTube: sessao compartilhada.';
+      ytNote.textContent='YouTube: sess\u00e3o compartilhada.';
     }catch{ytNote.textContent='Toque em Acompanhar YouTube.';ytFollow.hidden=false;}
   }
   async function ytOpen(id,d){
